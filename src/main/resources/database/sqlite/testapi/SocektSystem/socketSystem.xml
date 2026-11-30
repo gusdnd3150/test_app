@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="socketSystem">
+
+    <resultMap type="com.workhelper.api.socket.vo.SocketVo" id="socketMap">
+        <result property="loopGrp"   column="LOOP_GRP"/>
+        <result property="skId"      column="SK_ID"/>
+        <result property="eventGrp"  column="EVENT_GRP"/>
+        <result property="skIp"      column="SK_IP"/>
+        <result property="skPort"    column="SK_PORT"/>
+        <result property="useYn"     column="USE_YN"/>
+        <result property="trafficMonitor"     column="TRAFFIC_MONITOR"/>
+        <result property="channelColor"     column="CHANNEL_COLOR"/>
+    </resultMap>
+
+    <resultMap type="com.workhelper.api.socket.vo.SocketLoopVo" id="socketLoopMap">
+        <result property="pkgId"        column="PKG_ID"/>
+        <result property="loopGrp"      column="LOOP_GRP"/>
+        <result property="endPointRole" column="END_POINT_ROLE"/>
+        <result property="socketTy"     column="SOCKET_TY"/>
+        <result property="connType"     column="CONN_TYPE"/>
+        <result property="hdId"         column="HD_ID"/>
+        <result property="loopThrCnt"   column="LOOP_THR_CNT"/>
+        <result property="useYn"        column="USE_YN"/>
+        <result property="delimiter"    column="DELIMITER"/>
+        <result property="maxLeng"      column="MAX_LENG"/>
+        <result property="minLeng"      column="MIN_LENG"/>
+        <result property="wkThrCnt"      column="WK_THR_CNT"/>
+        <result property="hdType"       column="HD_TYPE"/>
+        <result property="webskPath"       column="WEBSK_PATH"/>
+        <result property="loadType"       column="LOAD_TYPE"/>
+        <result property="logYn"       column="LOG_YN"/>
+    </resultMap>
+
+    <resultMap type="com.workhelper.api.socket.vo.SocketEventVo" id="socketEventMap">
+        <result property="pkgId"     column="PKG_ID"/>
+        <result property="loopGrp"   column="LOOP_GRP"/>
+        <result property="bzType"    column="BZ_TYPE"/>
+        <result property="useYn"     column="USE_YN"/>
+        <result property="bzMethod"  column="BZ_METHOD"/>
+        <result property="sec"       column="SEC"/>
+    </resultMap>
+
+    <resultMap type="com.workhelper.api.socket.vo.SocketInVo" id="socketInVo">
+        <result property="pkgId"     column="PKG_ID"/>
+        <result property="inLoopGrp"   column="IN_LOOP_GRP"/>
+        <result property="inMsgId"   column="IN_MSG_ID"/>
+        <result property="skInSeq"   column="SK_IN_SEQ"/>
+        <result property="bzMethod"  column="BZ_METHOD"/>
+        <result property="msgKeyType"  column="MSG_KEY_TYPE"/>
+        <result property="msgKeyVal"  column="MSG_KEY_VAL"/>
+    </resultMap>
+
+    <resultMap type="com.workhelper.api.socket.vo.SocketMsgBodyVo" id="socketMsgBody">
+        <result property="msgId"     column="MSG_ID"/>
+        <result property="msgKeyType"   column="MSG_KEY_TYPE"/>
+        <result property="msgKeyVal"   column="MSG_KEY_VAL"/>
+        <result property="msgDesc"   column="MSG_DESC"/>
+        <result property="msgKeyLength"  column="MSG_KEY_LENGTH"/>
+    </resultMap>
+
+    <resultMap type="com.workhelper.api.socket.vo.SocketMsgBodyDtVo" id="socketMsgBodyDtVo">
+        <result property="msgId"     column="MSG_ID"/>
+        <result property="msgDtOrd"     column="MSG_DT_ORD"/>
+        <result property="msgDtValId"   column="MSG_DT_VAL_ID"/>
+        <result property="msgDtDesc"   column="MSG_DT_DESC"/>
+        <result property="valId"   column="VAL_ID"/>
+        <result property="valType"  column="VAL_TYPE"/>
+        <result property="valLen"  column="VAL_LEN"/>
+        <result property="defaultValue"  column="DEFAULT_VALUE"/>
+    </resultMap>
+
+	 <resultMap type="com.workhelper.api.socket.vo.SocketHdVo" id="socketHdVo">
+        <result property="hdId"        column="HD_ID"/>
+        <result property="hdType"      column="HD_TYPE"/>
+        <result property="hdName"      column="HD_NAME"/>
+        <result property="dtOrd"       column="DT_ORD"/>
+        <result property="dtId"        column="DT_ID"/>
+        <result property="dtType"      column="DT_TYPE"/>
+        <result property="dtLen"       column="DT_LEN"/>
+        <result property="dtName"      column="DT_NAME"/>
+        <result property="msgLenRelYn" column="MSG_LEN_REL_YN"/>
+        <result property="msgIdRelYn"  column="MSG_ID_REL_YN"/>
+        <result property="msgBodyLenRelYn"  column="MSG_BODY_LEN_REL_YN"/>
+        <result property="defaultValue"  column="DEFAULT_VALUE"/>
+        <result property="hasMid"  column="HAS_MID"/>
+        <result property="midPos"  column="MID_POS"/>
+        <result property="midLen"  column="MID_LEN"/>
+        <result property="midType"  column="MID_TYPE"/>
+    </resultMap>
+
+
+	 <resultMap type="com.workhelper.api.socket.vo.ScheduleVo" id="scheduleVo">
+        <result property="pkgId"      column="PKG_ID"/>
+        <result property="schId"      column="SCH_ID"/>
+        <result property="schJobType" column="SCH_JOB_TYPE"/>
+        <result property="schJob"     column="SCH_JOB"/>
+        <result property="bzMethod"   column="BZ_METHOD"/>
+        <result property="schDesc"    column="SCH_DESC"/>
+        <result property="useYn"      column="USE_YN"/>
+    </resultMap>
+
+	 <resultMap type="com.workhelper.api.socket.vo.SocketPlcAddrVo" id="plcAddrVo">
+        <result property="loopGrp"	 column="LOOP_GRP"/>
+        <result property="skId"	     column="SK_ID"/>
+        <result property="alias"	 column="ALIAS"/>
+        <result property="addr"	     column="ADDR"/>
+        <result property="readCnt"	 column="READ_CNT"/>
+        <result property="invokeId"	 column="INVOKE_ID"/>
+        <result property="dataTy"	 column="DATA_TY"/>
+        <result property="bzClass"	 column="BZ_CLASS"/>
+        <result property="bzMethod"	 column="BZ_METHOD"/>
+    </resultMap>
+
+	<select id="selectSocket" resultMap="socketLoopMap" parameterType="string">
+        SELECT
+            A.PKG_ID
+            ,A.LOOP_GRP
+            ,A.END_POINT_ROLE
+            ,A.SOCKET_TY
+            ,A.CONN_TYPE
+            ,A.HD_ID
+            ,A.LOOP_THR_CNT
+            ,A.DELIMITER
+            ,A.MAX_LENG
+            ,A.MIN_LENG
+            ,A.WK_THR_CNT
+            ,B.HD_TYPE
+            ,A.WEBSK_PATH
+            ,A.LOAD_TYPE
+            ,A.LOG_YN
+        FROM TB_SK_PKG_SK_MST A
+            left join TB_SK_MSG_HD B
+            ON A.HD_ID =B.HD_ID
+        WHERE 1=1
+        AND A.USE_YN = 'Y'
+        AND A.LOAD_TYPE = 'EVENT'
+        AND A.PKG_ID = #{pkgId}
+	</select>
+
+    <select id="selectInitSocket" resultMap="socketLoopMap" parameterType="string">
+        SELECT
+            A.PKG_ID
+            ,A.LOOP_GRP
+            ,A.END_POINT_ROLE
+            ,A.SOCKET_TY
+            ,A.CONN_TYPE
+            ,A.HD_ID
+            ,A.LOOP_THR_CNT
+            ,A.DELIMITER
+            ,A.MAX_LENG
+            ,A.MIN_LENG
+            ,A.WK_THR_CNT
+            ,B.HD_TYPE
+            ,A.WEBSK_PATH
+            ,A.LOAD_TYPE
+            ,A.LOG_YN
+        FROM TB_SK_PKG_SK_MST A
+            left join TB_SK_MSG_HD B
+            ON A.HD_ID =B.HD_ID
+        WHERE 1=1
+        AND A.USE_YN = 'Y'
+        AND A.LOAD_TYPE = 'INIT'
+        AND A.PKG_ID = #{pkgId}
+	</select>
+
+    <select id="selectSocketDt" resultMap="socketMap" parameterType="com.workhelper.api.socket.vo.SocketLoopVo">
+
+        SELECT
+            A.LOOP_GRP
+            ,A.SK_ID
+            ,A.EVENT_GRP
+            ,A.SK_IP
+            ,A.SK_PORT
+            ,A.USE_YN
+            ,A.TRAFFIC_MONITOR
+            ,A.CHANNEL_COLOR
+        FROM TB_SK_PKG_SK_DT A
+        WHERE 1=1
+        AND A.USE_YN = 'Y'
+        AND A.LOOP_GRP = #{loopGrp}
+	</select>
+
+    <select id="selectSocketEvent" resultMap="socketEventMap" parameterType="com.workhelper.api.socket.vo.SocketLoopVo">
+
+        SELECT
+            A.PKG_ID
+            ,A.LOOP_GRP
+            ,A.BZ_TYPE
+            ,A.USE_YN
+            ,A.BZ_METHOD
+            ,A.SEC
+        FROM TB_SK_PKG_SK_BZ A
+        WHERE 1=1
+        AND A.LOOP_GRP = #{loopGrp}
+        AND A.PKG_ID = #{pkgId}
+        AND A.USE_YN = 'Y'
+	</select>
+
+    <select id="selectInList" resultMap="socketInVo" parameterType="com.workhelper.api.socket.vo.SocketLoopVo">
+
+        SELECT
+            A.PKG_ID
+            ,A.SK_IN_SEQ
+            ,A.IN_LOOP_GRP
+            ,A.IN_MSG_ID
+            ,A.BZ_METHOD
+            ,B.MSG_KEY_TYPE
+            ,B.MSG_KEY_VAL
+        FROM TB_SK_PKG_SK_IN A
+         	LEFT JOIN TB_SK_MSG_BODY B
+        	ON A.IN_MSG_ID = B.MSG_ID
+        WHERE 1=1
+        AND A.USE_YN ='Y'
+        AND A.IN_LOOP_GRP = #{loopGrp}
+        AND A.PKG_ID = #{pkgId}
+        ORDER BY A.IN_LOOP_GRP ,SK_IN_SEQ ASC
+	</select>
+
+
+    <select id="selectMsgBodyList" resultMap="socketMsgBody" >
+
+        SELECT
+            A.MSG_ID
+            ,A.MSG_KEY_TYPE
+            ,A.MSG_KEY_VAL
+            ,A.MSG_DESC
+            ,A.MSG_KEY_LENGTH
+        FROM TB_SK_MSG_BODY A
+
+	</select>
+
+
+     <select id="selectMsgBodyDtList" resultMap="socketMsgBodyDtVo" parameterType="string">
+        SELECT
+            A.MSG_ID
+            ,A.MSG_DT_ORD
+            ,A.MSG_DT_VAL_ID
+            ,A.MSG_DT_DESC
+            ,B.VAL_ID
+            ,B.VAL_TYPE
+            ,B.VAL_LEN
+            ,A.DEFAULT_VALUE
+        FROM TB_SK_MSG_BODY_DT A
+            LEFT JOIN TB_SK_MSG_VAL B
+            ON A.MSG_DT_VAL_ID = B.VAL_ID
+        WHERE 1=1
+        AND A.MSG_ID = #{msgId}
+        ORDER BY A.MSG_ID,A.MSG_DT_ORD
+
+
+	</select>
+
+
+
+
+    <select id="selectheaderList" resultMap="socketHdVo" parameterType="com.workhelper.api.socket.vo.SocketLoopVo">
+
+       SELECT
+            A.HD_ID
+            ,A.HD_TYPE
+            ,A.HD_NAME
+            ,B.DT_ORD
+            ,B.DT_ID
+            ,B.DT_TYPE
+            ,B.DT_LEN
+            ,B.DT_NAME
+            ,B.MSG_LEN_REL_YN
+            ,B.MSG_ID_REL_YN
+            ,B.MSG_BODY_LEN_REL_YN
+            ,B.DEFAULT_VALUE
+            ,A.HAS_MID
+            ,A.MID_POS
+            ,A.MID_LEN
+            ,A.MID_TYPE
+        FROM TB_SK_MSG_HD A
+            LEFT JOIN TB_SK_MSG_HD_DT B
+            ON A.HD_ID = B.HD_ID
+        WHERE 1=1
+        AND A.HD_ID = #{hdId}
+        ORDER BY A.HD_ID,B.DT_ORD
+	</select>
+
+
+
+    <select id="selectScheduleList" resultMap="scheduleVo" parameterType="string">
+
+       SELECT
+            A.PKG_ID
+            ,A.SCH_ID
+            ,A.SCH_JOB_TYPE
+            ,A.SCH_JOB
+            ,A.BZ_METHOD
+            ,A.USE_YN
+        FROM TB_SK_PKG_SCH A
+        WHERE 1=1
+        AND A.USE_YN = 'Y'
+        AND A.PKG_ID = #{PKG_ID}
+	</select>
+
+    <select id="selectScheduleAdminList" resultMap="scheduleVo" parameterType="string">
+        SELECT PKG_ID, SCH_ID, SCH_JOB_TYPE, SCH_JOB, BZ_METHOD, SCH_DESC, USE_YN
+        FROM TB_SK_PKG_SCH WHERE PKG_ID = #{pkgId}
+        ORDER BY SCH_ID
+    </select>
+
+    <insert id="insertSchedule" parameterType="com.workhelper.api.socket.vo.ScheduleVo">
+        INSERT INTO TB_SK_PKG_SCH
+            (PKG_ID, SCH_ID, SCH_JOB_TYPE, SCH_JOB, BZ_METHOD, SCH_DESC, USE_YN)
+        SELECT #{pkgId}, #{schId}, #{schJobType}, #{schJob}, #{bzMethod}, #{schDesc}, #{useYn}
+        WHERE NOT EXISTS (
+            SELECT 1 FROM TB_SK_PKG_SCH WHERE PKG_ID = #{pkgId} AND SCH_ID = #{schId}
+        )
+    </insert>
+
+    <update id="updateSchedule" parameterType="com.workhelper.api.socket.vo.ScheduleVo">
+        UPDATE TB_SK_PKG_SCH
+        SET SCH_JOB_TYPE = #{schJobType}, SCH_JOB = #{schJob}, BZ_METHOD = #{bzMethod},
+            SCH_DESC = #{schDesc}, USE_YN = #{useYn}
+        WHERE PKG_ID = #{pkgId} AND SCH_ID = #{schId}
+    </update>
+
+    <delete id="deleteSchedule" parameterType="com.workhelper.api.socket.vo.ScheduleVo">
+        DELETE FROM TB_SK_PKG_SCH WHERE PKG_ID = #{pkgId} AND SCH_ID = #{schId}
+    </delete>
+
+    <select id="selectPlcAddr" resultMap="plcAddrVo" parameterType="string">
+
+       SELECT
+            PKG_ID
+            ,SK_ID
+            ,ALIAS
+            ,ADDR
+            ,READ_CNT
+            ,INVOKE_ID
+            ,DATA_TY
+            ,BZ_CLASS
+            ,BZ_METHOD
+        FROM TB_SK_PKG_PLC_ADDR
+        WHERE 1=1
+        AND PKG_ID = #{PKG_ID}
+	</select>
+
+
+</mapper>

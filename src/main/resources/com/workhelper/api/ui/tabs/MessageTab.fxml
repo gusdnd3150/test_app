@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.workhelper.api.ui.tabs.MessageTabController" styleClass="tab-content">
+
+    <FlowPane hgap="10" vgap="8" alignment="CENTER_LEFT">
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="MSG_ID" labelFor="$tfMsgId"/>
+            <TextField fx:id="tfMsgId" promptText="부분 일치" prefWidth="145" onAction="#onSearch"/>
+        </HBox>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="키 타입" labelFor="$cbKeyType"/>
+            <ComboBox fx:id="cbKeyType" prefWidth="130" promptText="전체"/>
+        </HBox>
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <Label text="키 값" labelFor="$tfKeyValue"/>
+            <TextField fx:id="tfKeyValue" promptText="부분 일치" prefWidth="145" onAction="#onSearch"/>
+        </HBox>
+        <Button text="검색" onAction="#onSearch" styleClass="primary"/>
+        <Button text="초기화" onAction="#onResetSearch"/>
+    </FlowPane>
+
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="content-toolbar">
+        <Button text="↻ 재로드" onAction="#onReload"/>
+        <Label fx:id="lblMsgCount" text="0건" styleClass="muted"/>
+    </HBox>
+
+    <TableView fx:id="tvMessages" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colMsgId"      text="메시지 ID"  prefWidth="150"/>
+            <TableColumn fx:id="colMsgKeyType" text="키 타입"    prefWidth="100"/>
+            <TableColumn fx:id="colMsgKeyVal"  text="키 값"      prefWidth="130"/>
+            <TableColumn fx:id="colMsgDesc"    text="설명"       prefWidth="220"/>
+            <TableColumn fx:id="colMsgBodyLen" text="총 길이(B)" prefWidth="90"/>
+        </columns>
+    </TableView>
+
+</VBox>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.workhelper.api.ui.tabs.SocketTabController" styleClass="tab-content">
+
+    <!-- 툴바 -->
+    <HBox spacing="8" alignment="CENTER_LEFT" styleClass="content-toolbar">
+        <Label fx:id="lblLoopGrp" text="루프그룹: -" styleClass="section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="＋ 추가" onAction="#onAdd" styleClass="primary"/>
+        <Button text="✕ 삭제" onAction="#onDelete" styleClass="danger"/>
+        <Separator orientation="VERTICAL"/>
+        <Button fx:id="btnStart" text="▶ 구동" onAction="#onStart" disable="true" styleClass="success"/>
+        <Button fx:id="btnStop" text="■ 정지" onAction="#onStop" disable="true"/>
+        <Separator orientation="VERTICAL"/>
+        <Button text="↻ 새로고침" onAction="#onRefresh"/>
+    </HBox>
+
+    <!-- 소켓 테이블 -->
+    <TableView fx:id="tvSockets" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colSkId"      text="소켓 ID"      prefWidth="140"/>
+            <TableColumn fx:id="colEventGrp"  text="이벤트 그룹"   prefWidth="130"/>
+            <TableColumn fx:id="colSkIp"      text="IP"            prefWidth="130"/>
+            <TableColumn fx:id="colSkPort"    text="PORT"          prefWidth="70"/>
+            <TableColumn fx:id="colUseYn"     text="사용"           prefWidth="55"/>
+            <TableColumn fx:id="colTraffic"   text="트래픽"         prefWidth="70"/>
+            <TableColumn fx:id="colColor"     text="채널 색상"      prefWidth="80"/>
+            <TableColumn fx:id="colStatus"    text="상태"            prefWidth="75"/>
+        </columns>
+        <placeholder>
+            <Label text="좌측에서 루프 그룹을 선택하세요." styleClass="muted"/>
+        </placeholder>
+    </TableView>
+
+</VBox>

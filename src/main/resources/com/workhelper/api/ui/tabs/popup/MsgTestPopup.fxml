@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.workhelper.api.ui.tabs.popup.MsgTestPopupController"
+      spacing="0" prefWidth="740">
+
+    <!-- ── 메시지 정보 헤더 ── -->
+    <GridPane hgap="12" vgap="6"
+              style="-fx-padding: 12 16;">
+        <columnConstraints>
+            <ColumnConstraints minWidth="70" prefWidth="80"/>
+            <ColumnConstraints minWidth="120" prefWidth="160"/>
+            <ColumnConstraints minWidth="50" prefWidth="60"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+
+        <Label text="메시지 ID"  GridPane.columnIndex="0" GridPane.rowIndex="0" styleClass="section-title"/>
+        <Label fx:id="lblMsgId"
+               GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="section-title"/>
+
+        <Label text="설명"       GridPane.columnIndex="2" GridPane.rowIndex="0" styleClass="section-title"/>
+        <Label fx:id="lblDesc"   GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+        <Label text="키 타입"    GridPane.columnIndex="0" GridPane.rowIndex="1" styleClass="section-title"/>
+        <Label fx:id="lblKeyType" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+        <Label text="키 값"      GridPane.columnIndex="2" GridPane.rowIndex="1" styleClass="section-title"/>
+        <Label fx:id="lblKeyVal" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+
+        <Label text="총 길이"    GridPane.columnIndex="0" GridPane.rowIndex="2" styleClass="section-title"/>
+        <Label fx:id="lblTotalLen"
+               GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="muted"/>
+    </GridPane>
+
+    <Separator/>
+
+    <!-- ── 필드 목록 (동적 생성) ── -->
+    <Label text="전송 데이터 필드"
+           style="-fx-padding: 8 16 4 16;" styleClass="section-title"/>
+
+    <ScrollPane VBox.vgrow="ALWAYS" fitToWidth="true" prefHeight="260">
+        <GridPane fx:id="gridFields" hgap="10" vgap="6"
+                  style="-fx-padding: 6 14 10 14;">
+            <columnConstraints>
+                <ColumnConstraints minWidth="40"  prefWidth="50"/>   <!-- 순서  -->
+                <ColumnConstraints minWidth="90"  prefWidth="120"/>  <!-- 필드 ID -->
+                <ColumnConstraints minWidth="80"  prefWidth="120"/>  <!-- 설명  -->
+                <ColumnConstraints minWidth="70"  prefWidth="90"/>   <!-- 타입  -->
+                <ColumnConstraints minWidth="40"  prefWidth="55"/>   <!-- 길이  -->
+                <ColumnConstraints minWidth="120" hgrow="ALWAYS"/>   <!-- 값    -->
+            </columnConstraints>
+        </GridPane>
+    </ScrollPane>
+
+    <Separator/>
+
+    <!-- ── 전송 대상 선택 ── -->
+    <VBox spacing="8" style="-fx-padding: 10 16;">
+        <Label text="전송 대상" styleClass="section-title"/>
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <Label text="루프 그룹" style="-fx-min-width: 65;" styleClass="muted"/>
+            <ComboBox fx:id="cbLoopGrp" prefWidth="210" onAction="#onLoopGrpChanged"
+                      promptText="선택하세요"/>
+            <Label text="소켓 ID" style="-fx-min-width: 55;" styleClass="muted"/>
+            <ComboBox fx:id="cbSkId" prefWidth="170" promptText="(전체)"/>
+            <CheckBox fx:id="chkAllSockets" text="전체 전송" selected="true"/>
+        </HBox>
+    </VBox>
+
+    <Separator/>
+
+    <!-- ── 전송 버튼 + 결과 로그 ── -->
+    <VBox spacing="7" style="-fx-padding: 10 16 14 16;">
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Button text="▶  전송" onAction="#onSend" styleClass="primary"/>
+            <Button text="초기화" onAction="#onReset"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="닫기" onAction="#onClose" styleClass="danger"/>
+        </HBox>
+        <TextArea fx:id="taResult" prefHeight="90" editable="false" wrapText="true"
+                  promptText="전송 결과가 여기에 표시됩니다." styleClass="log-output"/>
+    </VBox>
+
+</VBox>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="barcodeMes">
+
+<select id="selectTbIfMesProdInfo" resultType="smap">
+	/* MesProdDao.selectTbIfMesProdInfo */
+		SELECT MES_PROD_SEQ
+					, PLAN_DT_SEQ
+					, MES_PROD_STAT
+					, PLNT_CD
+					, TERM_ID
+					, DP_CMT
+					, TAG_MAP_FLAG
+					, RESULT_SYS_DT
+					, CAR_CD
+					, BODY_NO
+					, VIN_CODE
+					, ORDER_NO
+					, INNER_COLOR
+					, BODY_COLOR
+					, MI_BLANK
+					, TRIM_LEVEL
+					, REGION_NAME
+					, TWOTON_CODE
+					, PACK_MONTH
+					, ECO
+					, CODE_219
+					, UNIQ_PART
+					, COLOR_PART
+					, P_PART
+					, Q_PART
+					, B_PART
+					, RL_FRONT_BRCD
+					, RL_SECOND_BRCD
+					, RL_FRONT_BRCD_DT
+					, RL_SECOND_BRCD_DT
+					, PHOTO_SENS_CD
+		FROM TB_IF_MES_PROD
+		WHERE MES_PROD_SEQ = (SELECT MAX(MES_PROD_SEQ)
+                             FROM TB_IF_MES_PROD
+                             WHERE 1 = 1
+                            <if test="BODY_NO != null">
+                                AND BODY_NO = #{BODY_NO}
+                            </if>
+                            )
+    </select>
+	
+
+	
+</mapper>

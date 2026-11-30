@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS#{//mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="socketMsgDao">
+
+    
+    <select id="selectMsgListCount" resultType="int">
+		SELECT
+            count(1)
+        FROM TB_SK_MSG_BODY A
+        WHERE 1=1
+		<include refid="whereInfo" />
+	</select>
+
+	<select id="selectMsgList" resultType="smap">
+        SELECT *
+        FROM (
+            SELECT
+                A.MSG_ID
+                ,A.MSG_KEY_TYPE
+                ,A.MSG_KEY_VAL
+                ,A.MSG_DB_LOG_YN
+                ,A.MSG_DESC
+                ,A.MSG_KEY_VAL_DESC
+                ,A.MSG_KEY_LENGTH
+                ,A.MAX_WORK_SEC
+                ,(
+                    SELECT COUNT(1)
+                    FROM TB_SK_MSG_BODY_DT
+                    WHERE MSG_ID = A.MSG_ID
+                ) AS MSG_DT_CNT
+            FROM TB_SK_MSG_BODY A
+            WHERE 1=1
+        )
+        WHERE 1=1
+   		<include refid="whereInfo" />
+	    LIMIT #{ROWS} OFFSET #{BEGIN_ROW}
+	</select>
+
+	<sql id="whereInfo">
+		<if test="MSG_ID != ''  and  MSG_ID != null">
+           AND  MSG_ID LIKE '%'||#{MSG_ID}||'%'
+         </if>
+         <if test="MSG_KEY_TYPE != ''  and  MSG_KEY_TYPE != null">
+           AND MSG_KEY_TYPE LIKE '%'||#{MSG_KEY_TYPE}||'%'
+         </if>
+         <if test="MSG_DB_LOG_YN != ''  and  MSG_DB_LOG_YN != null">
+           AND MSG_DB_LOG_YN = #{MSG_DB_LOG_YN}
+         </if>
+         <if test="MSG_KEY_VAL != ''  and  MSG_KEY_VAL != null">
+           AND MSG_KEY_VAL LIKE '%'||#{MSG_KEY_VAL}||'%'
+         </if>
+         <if test="MSG_DESC != ''  and  MSG_DESC != null">
+           AND MSG_DESC LIKE '%'||#{MSG_DESC}||'%'
+         </if>
+         <if test="MSG_KEY_LENGTH != ''  and  MSG_KEY_LENGTH != null">
+           AND MSG_KEY_LENGTH LIKE '%'||#{MSG_KEY_LENGTH}||'%'
+         </if>
+         <if test="MSG_DT_CNT != ''  and  MSG_DT_CNT != null">
+           AND MSG_DT_CNT = #{MSG_DT_CNT}
+         </if>
+	</sql>
+
+
+	<update id="mergeMsgBody">
+    INSERT INTO TB_SK_MSG_BODY (
+        MSG_ID
+        ,MSG_KEY_TYPE
+        ,MSG_KEY_VAL
+        ,MSG_DB_LOG_YN
+        ,MSG_DESC
+        ,MSG_KEY_VAL_DESC
+        ,MSG_KEY_LENGTH
+        ,MAX_WORK_SEC
+    )
+    VALUES (
+        #{MSG_ID}
+        ,#{MSG_KEY_TYPE}
+        ,#{MSG_KEY_VAL}
+        ,#{MSG_DB_LOG_YN}
+        ,#{MSG_DESC}
+        ,#{MSG_KEY_VAL_DESC}
+        ,#{MSG_KEY_LENGTH}
+        ,#{MAX_WORK_SEC}
+    )
+    ON CONFLICT (MSG_ID)
+    DO UPDATE SET
+        MSG_KEY_TYPE	= excluded.MSG_KEY_TYPE
+        ,MSG_KEY_VAL	= excluded.MSG_KEY_VAL
+        ,MSG_DB_LOG_YN 	= excluded.MSG_DB_LOG_YN
+        ,MSG_DESC		= excluded.MSG_DESC
+        ,MSG_KEY_VAL_DESC = excluded.MSG_KEY_VAL_DESC
+        ,MSG_KEY_LENGTH = excluded.MSG_KEY_LENGTH
+        ,MAX_WORK_SEC 	= excluded.MAX_WORK_SEC
+
+	</update>
+
+
+    <update id="insertMsgBodyDt">
+		 INSERT INTO TB_SK_MSG_BODY_DT  (
+            MSG_ID
+            ,MSG_DT_ORD
+            ,MSG_DT_VAL_ID
+            ,MSG_DT_DESC
+        )
+        VALUES (
+            #{MSG_ID}
+            ,#{MSG_DT_ORD}
+            ,#{MSG_DT_VAL_ID}
+            ,#{MSG_DT_DESC}
+        )
+	</update>
+
+    <delete id="deleteBodyDt">
+       DELETE FROM TB_SK_MSG_BODY_DT
+        WHERE MSG_ID = #{MSG_ID}
+    </delete>
+
+
+    <delete id="deleteSocketMsg">
+        DELETE FROM TB_SK_MSG_BODY
+        WHERE 1=1
+        AND MSG_ID IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            #{item.MSG_ID}
+        </foreach>
+    </delete>
+
+
+     <select id="selectMsgDt" resultType="smap">
+        SELECT *
+        FROM (
+            SELECT
+                A.MSG_ID
+                ,A.MSG_DT_ORD
+                ,A.MSG_DT_VAL_ID
+                ,A.MSG_DT_DESC
+                ,B.VAL_TYPE
+                ,B.VAL_LEN
+                ,B.VAL_DESC
+            FROM TB_SK_MSG_BODY_DT A
+                LEFT JOIN TB_SK_MSG_VAL B
+                ON A.MSG_DT_VAL_ID = B.VAL_ID
+            WHERE 1=1
+            ORDER BY CAST(A.MSG_DT_ORD AS INTEGER)
+        )
+        WHERE 1=1
+		AND MSG_ID = #{MSG_ID}
+	</select>
+    
+</mapper>

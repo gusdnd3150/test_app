@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="socketIODao">
+
+    
+    <select id="getChannel" resultType="smap">
+   
+	SELECT 
+		PKG_ID
+		,SK_ID
+		,SK_GROUP
+		,USE_YN
+		,SK_TYPE
+		,SK_CONN_TYPE
+		,SK_CLIENT_TYPE
+		,HD_ID
+		,SK_PORT
+		,SK_IP
+		,SK_DELIMIT_TYPE
+		,RELATION_VAL
+		,SK_LAST_RECEIVE_DT
+		,SK_LAST_SEND_DT
+		,SK_DESC
+		,SK_STAT
+		,SK_LOG
+	FROM TB_SK_PKG_SK
+    </select>
+    
+    
+     <select id="getSocketMessage" resultType="smap">
+		SELECT 	
+		    MSG_ID
+			,MSG_KEY_TYPE
+			,MSG_KEY_VAL
+			,MSG_DESC
+		FROM TB_SK_MSG_BODY
+		WHERE 1=1
+    </select>
+    
+</mapper>

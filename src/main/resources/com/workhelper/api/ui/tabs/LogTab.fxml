@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.workhelper.api.ui.tabs.LogTabController" styleClass="tab-content">
+
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="content-toolbar">
+        <Button text="지우기" onAction="#onClear" styleClass="danger"/>
+        <CheckBox fx:id="chkAutoScroll" text="자동 스크롤" selected="true"/>
+    </HBox>
+
+    <TextArea fx:id="taLog" VBox.vgrow="ALWAYS"
+              editable="false" wrapText="false" styleClass="log-output"/>
+
+</VBox>
