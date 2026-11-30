@@ -202,12 +202,18 @@ public class PlcTempController {
 			byte[] totalBt = Base64.getDecoder().decode(baseStr);
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
 
+			logger.info("barcode rangeAlias:{}, totalBytes:{}, binary:{}"
+						,barcodeFlag.getString("RANGEALIAS"),bytesToDecimalString(totalBt),toBinaryString(totalBt));
+
 			if(flag != 0) {
 				logger.info("read barcode data");;
 				StringBuffer responseBody = callRestApi(httpUrl,method,contentTy,barcodeData);
 				String baseStr2 = responseBody.toString().replace("[DONE]","");
 				byte[] totalBtBody = Base64.getDecoder().decode(baseStr2);
 
+
+				logger.info("barcode rangeAlias:{}, totalBytes:{}, binary:{}"
+						,barcodeData.getString("RANGEALIAS"),bytesToDecimalString(totalBtBody),toBinaryString(totalBtBody));
 				SMap<String, Object> bodyData = parseBarcode(totalBtBody);
 				logger.info("readBarcodePlcData barcode data :: {}",bodyData);
 				if(bodyData != null) {
