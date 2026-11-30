@@ -3,28 +3,13 @@ package com.workhelper.api.socket.protocol;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.workhelper.api.socket.dto.SendDto;
-import com.workhelper.api.socket.protocol.http.client.HttpEventClientManager;
-import com.workhelper.api.socket.protocol.http.server.HttpKeepServerManager;
-import com.workhelper.api.socket.protocol.lsFenet.LsPlcClientManager;
-import com.workhelper.api.socket.protocol.mitsubishi.McPlcClientManager;
-import com.workhelper.api.socket.protocol.mitsubishi.McAsciiPlcClientManager;
-import com.workhelper.api.socket.protocol.tcp.TcpClientManager;
-import com.workhelper.api.socket.protocol.tcp.TcpEventClientManager;
-import com.workhelper.api.socket.protocol.tcp.TcpServerManager;
-import com.workhelper.api.socket.protocol.udp.UdpClientManager;
-import com.workhelper.api.socket.protocol.udp.UdpServerManager;
-import com.workhelper.api.socket.protocol.websk.WebSkClientManager;
-import com.workhelper.api.socket.protocol.websk.WebSkServerManager;
 import com.workhelper.api.socket.vo.SocketLoopVo;
 import io.netty.channel.EventLoopGroup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
 
 /**
  * The type Protocol.

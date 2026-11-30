@@ -13,8 +13,6 @@ import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
-
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.InputStreamReader;
@@ -255,9 +253,9 @@ public class SocketUtility {
     }
 
 
-    public static byte hexToByte(String hex) {
-        if (hex.startsWith("0x") || hex.startsWith("0X")) {
-            return (byte) Integer.parseInt(hex, 16);
+    public static byte hexToByte(String hex){
+        if (hex.startsWith("0x") || hex.startsWith("0X")) { // 0x00, 0x0A 등
+            return (byte) Integer.parseInt(hex.substring(2), 16);
         }
         return 0x00;
     }

@@ -2,9 +2,6 @@ package com.workhelper.api.socket.protocol;
 
 import com.workhelper.api.socket.protocol.http.client.HttpEventClientManager;
 import com.workhelper.api.socket.protocol.http.server.HttpKeepServerManager;
-import com.workhelper.api.socket.protocol.lsFenet.LsPlcClientManager;
-import com.workhelper.api.socket.protocol.mitsubishi.McAsciiPlcClientManager;
-import com.workhelper.api.socket.protocol.mitsubishi.McPlcClientManager;
 import com.workhelper.api.socket.protocol.tcp.TcpClientManager;
 import com.workhelper.api.socket.protocol.tcp.TcpEventClientManager;
 import com.workhelper.api.socket.protocol.tcp.TcpServerManager;
@@ -32,11 +29,6 @@ public class ProtocolFactory {
         PROTOCOL_FACTORY.put("WEB_SOCKET_KEEP_CLIENT", WebSkClientManager::new);
         PROTOCOL_FACTORY.put("HTTP_KEEP_SERVER", HttpKeepServerManager::new);
         PROTOCOL_FACTORY.put("HTTP_EVENT_CLIENT", HttpEventClientManager::new);
-        PROTOCOL_FACTORY.put("HTTP_KEEP_GRPC_SERVER", HttpEventClientManager::new);
-        // 아래는 추가 작업필요
-        PROTOCOL_FACTORY.put("LS_PLC_KEEP_CLIENT", LsPlcClientManager::new); // LS XGT 프로토콜 처리
-        PROTOCOL_FACTORY.put("MC_PLC_KEEP_CLIENT", McPlcClientManager::new);      // Mitsubishi MC 바이너리 모드 3E Frame word * 2
-        PROTOCOL_FACTORY.put("MC_PLC_ASCII_KEEP_CLIENT", McAsciiPlcClientManager::new); // Mitsubishi MC ASCII 모드 3E Frame, word * 4
     }
 
     public ProtocolIf createProtocol(String protocol, SocketLoopVo loop) {

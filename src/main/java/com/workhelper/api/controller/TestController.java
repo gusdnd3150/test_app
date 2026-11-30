@@ -32,8 +32,21 @@ public class TestController {
 
     AtomicInteger count = new AtomicInteger(0);
 
-    @BzHandler("test")
+    @BzHandler("receiveTcp")
     public void stressTest(ReciveDto recv){
+        try {
+            count.incrementAndGet();
+
+            log.info("count.incrementAndGet()={}", count);
+        } catch (Exception e) {
+            log.error("indoTest exception={}", e);
+        }finally {
+
+        }
+    }
+
+    @BzHandler("plcResponse")
+    public void stressTest2(ReciveDto recv){
         try {
             count.incrementAndGet();
 
