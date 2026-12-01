@@ -20,6 +20,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.net.InetSocketAddress;
+import java.util.Collection;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
@@ -55,11 +57,13 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
                 node.put("result", "ok");
                 sendResponse(node.toString(), ctx.channel(), HttpResponseStatus.OK,keepAlive);
                 
-            }else if (mapper.canSerialize(rslt.getClass())) { // Map 등 시리얼라이즈 가능한 선에서 자유롭게 반환
+            }else if ((rslt instanceof Collection<?> || rslt instanceof Map<?, ?>) &&  mapper.canSerialize(rslt.getClass())) { // Map 등 시리얼라이즈 가능한 선에서 자유롭게 반환
                 byte[] json = mapper.writeValueAsBytes(rslt);
                 JsonNode node = mapper.readTree(json);
                 sendResponse(node.toString(), ctx.channel(), HttpResponseStatus.OK,keepAlive);
                 
+            }else if (rslt instanceof String) { // Map 등 시리얼라이즈 가능한 선에서 자유롭게 반환
+                sendResponse(rslt.toString(), ctx.channel(), HttpResponseStatus.OK,keepAlive);
             }else{
                 // 직렬화 불가능한 타입의 경우 에러 반환
                 throw new Exception("server return message error");

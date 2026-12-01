@@ -24,28 +24,29 @@ public class TestController {
 
     SMap<String, List<SMap<String, Object>>> msg = null;
 
-    AtomicInteger count = new AtomicInteger(0);
 
+    // 프로그램 - client 간 요청에 대한 응답 처리
     @BzHandler("requestClient")
-    public Map<String,Object> requestClient(ReciveHttpDto request) {
+    public String requestClient(ReciveHttpDto request) {
         Map<String,Object> responseMap = new HashMap<>();
         try {
             log.info("requestClient infor : {} ", request);
             responseMap.put("test","test");
+            return "[DONE]AQE=";
         } catch (Exception e) {
             log.error("indoTest exception={}", e);
         } finally {
 
         }
-        return responseMap;
+        return "[DONE]AQE=";
     }
 
+
+    // PLC - 프로그램 간 요청에 대한 응답 수신
     @BzHandler("responseServer")
     public void responseServer(ReciveDto recv) {
         try {
-            count.incrementAndGet();
 
-            log.info("count.incrementAndGet()={}", count);
         } catch (Exception e) {
             log.error("indoTest exception={}", e);
         } finally {
