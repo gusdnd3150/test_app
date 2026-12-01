@@ -49,7 +49,6 @@ public class SkChannelInitializer  extends ChannelInitializer<SocketChannel> {
 
             String strDelimiter = this.delimiter;
             // [IN] bound
-
             logger.info("initChannel :: loopGrp={}, delimiter={}", this.loop.getLoopGrp(), strDelimiter);
             if("LINE".equals(strDelimiter)){
                  pipeline.addLast(new LineBasedFrameDecoder(maxLen));
