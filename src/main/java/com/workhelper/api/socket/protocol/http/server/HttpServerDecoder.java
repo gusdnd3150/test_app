@@ -75,7 +75,7 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
 
             SocketMsgBodyVo bodyInfo = SocketUtility.getMessageInfo(httpMethod, msgKeyVal);
             if (bodyInfo == null) {
-                throw new Exception(SocketUtility.formatMessage("url:{0} are not found",msgKeyVal));
+                throw new Exception(SocketUtility.formatMessage("HttpServerDecoder url:{0} are not found",msgKeyVal));
             }
             String contentType = request.headers().get(HttpHeaderNames.CONTENT_TYPE, "");
             ReciveHttpDto reciveDto = new ReciveHttpDto();
@@ -125,7 +125,9 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
 
         if (keepalive) {
             HttpUtil.setKeepAlive(response, true);
-            ch.writeAndFlush(response);
+//            ch.writeAndFlush(response);
+            // 킵모드를 사용하지만 일부 요청에서 채널을 재사용하지않고 보내기 때문에 일단 끊음.
+            ch.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
         } else {
             ch.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
         }

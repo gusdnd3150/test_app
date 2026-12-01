@@ -97,7 +97,9 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
 
         if (keepAlive) {
             HttpUtil.setKeepAlive(response, true);
-            ch.writeAndFlush(response);
+//            ch.writeAndFlush(response);
+             // 킵모드를 사용하지만 일부 요청에서 채널을 재사용하지않고 보내기 때문에 일단 끊음.
+            ch.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
         } else {
             ch.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
         }
