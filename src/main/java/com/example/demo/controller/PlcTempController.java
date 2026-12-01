@@ -238,12 +238,13 @@ public class PlcTempController {
 		try {
 			String sigs = "";
 			for (SMap<String, Object> plc : linePlcList) {
+				String baseStr = null;
 				try {
 					if(plc.getString("COMMAND").equals("READ")) {
 						String handleTy = plc.getString("SIG_TY");
 						plc.put("ASYNC", "TRUE");
 						StringBuffer response = callRestApi(httpUrl,method,contentTy,plc);
-						String baseStr = response.toString().replace("[DONE]","");
+						baseStr = response.toString().replace("[DONE]","");
 	                    byte[] totalBt = Base64.getDecoder().decode(baseStr);
 
 	                    switch (handleTy) {
@@ -257,7 +258,7 @@ public class PlcTempController {
 						}
 					}
 				} catch (Exception e) {
-					logger.info("readPlcData_test plc 처리 에러 :: {},{}",plc,e);
+					logger.info("readPlcData_test plc 처리 에러 :: {},{},{}",plc,baseStr,e);
 				}
 			}
 			// 최초 기동을 의미
