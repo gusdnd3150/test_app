@@ -202,8 +202,8 @@ public class PlcTempController {
 			byte[] totalBt = Base64.getDecoder().decode(baseStr);
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
 
-			logger.info("barcode rangeAlias:{}, totalBytes:{}, binary:{}"
-						,barcodeFlag.getString("RANGEALIAS"),bytesToDecimalString(totalBt),toBinaryString(totalBt));
+//			logger.info("barcode rangeAlias:{}, totalBytes:{}, binary:{}"
+//						,barcodeFlag.getString("RANGEALIAS"),bytesToDecimalString(totalBt),toBinaryString(totalBt));
 
 			if(flag != 0) {
 				logger.info("read barcode data");;
@@ -290,7 +290,7 @@ public class PlcTempController {
 		try {
 			int sig = (totalBytes[1] >> 5) & 1;   // 오른쪽부터 5번째 bit 자리 0 or 1
 			String lineSignal = Integer.toString(sig);
-			logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
+			//logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
 			return lineSignal;
 		} catch (Exception e) {
 			logger.info("rangeAlias:{}, totalBytes:{}, line signal parsing fail :{}",rangeAlias,bytesToDecimalString(totalBytes));
