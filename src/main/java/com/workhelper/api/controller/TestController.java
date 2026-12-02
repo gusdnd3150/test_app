@@ -27,42 +27,33 @@ public class TestController {
     SMap<String, List<SMap<String, Object>>> msg = null;
 
 
+    String targetIp = "127.0.0.1";
+    int targetPort = 8800;
+
     // 클라이언트 - 중계 - plc요청
     @BzHandler("requestClient")
     public FullHttpResponse requestClient(ReciveHttpDto request) {
         try {
             byte[] totalBytes = request.getTotalBytes();
+            Channel ch = request.getChannel();
             String uri = request.getUri();
             String contentTy = request.getContentType();
             String method = request.getMethod();
-            String bytesStr = new String(totalBytes);
             SMap<String,Object> bodys = request.getData();
-            log.info("requestClient detail : uri:{} ,contentTy:{}, method:{}, bytesStr:{}, bodys:{}", uri,contentTy,method,bytesStr,bodys);
+            log.info("requestClient detail : uri:{} ,contentTy:{}, method:{}, bodys:{}", uri,contentTy,method,bodys);
 
-            Map<String, String> queryMap = RestUtils.parseFormBody(new String(totalBytes));
-            if("READ".equals(queryMap.get("COMMAND"))){
-
-            }else if("WRITE".equals(queryMap.get("COMMAND"))){
-
+            FullHttpResponse res = null;
+            if("READ".equals(bodys.get("COMMAND"))){
+                // 동일한 요청한해 캐싱하여 최근값 보내기
+                res = RestUtils.send(request.getRequest(),targetIp,targetPort);
+            }else if("WRITE".equals(bodys.get("COMMAND"))){
+                // 특정 ip 한해 요청 허용
             }
-            FullHttpResponse res = RestUtils.send(request.getRequest(),"127.0.0.1",8800);
+
             return res;
         } catch (Exception e) {
             log.error("indoTest exception={}", e);
         }
         return null;
-    }
-
-
-    // PLC - 프로그램 간 요청에 대한 응답 수신
-    @BzHandler("responseServer")
-    public void responseServer(ReciveDto recv) {
-        try {
-
-        } catch (Exception e) {
-            log.error("indoTest exception={}", e);
-        } finally {
-
-        }
     }
 }

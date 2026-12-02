@@ -73,29 +73,24 @@ public class RestUtils {
             throws UnsupportedEncodingException {
 
         Map<String, String> params = new LinkedHashMap<>();
-
         if (body == null || body.isEmpty()) {
             return params;
         }
-
         for (String field : body.split("&")) {
             if (field.isEmpty()) {
                 continue;
             }
-
             String[] pair = field.split("=", 2);
             String key = URLDecoder.decode(pair[0], "UTF-8");
             String value = pair.length == 2
                     ? URLDecoder.decode(pair[1], "UTF-8")
                     : "";
-
             if (params.containsKey(key)) {
                 throw new IllegalArgumentException("Duplicate form parameter: " + key);
             }
 
             params.put(key, value);
         }
-
         return params;
     }
 

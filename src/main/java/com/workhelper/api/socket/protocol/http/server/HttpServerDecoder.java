@@ -24,6 +24,7 @@ import io.netty.util.CharsetUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -64,49 +65,51 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             String skId = ctx.channel().attr(ChannelKeys.SK_ID).get();
             String trafficMonitor = ctx.channel().attr(ChannelKeys.TRAFFIC_MONITOR).get();
             String httpMethod = request.method().name(); // GET, POST, PUT, DELETE ...
-            ByteBuf content = request.content();
-            byte[] bytes = new byte[content.readableBytes()];
-            content.readBytes(bytes);
-
+            String rawUri = request.uri();
+            String contentType = request.headers().get(HttpHeaderNames.CONTENT_TYPE, "");
             // URI 경로 추출 (/api/data?q=1 → api/data)
             String msgId = null;
-            String rawUri = request.uri();
             String path = rawUri.startsWith("/") ? rawUri.substring(1) : rawUri;
             int queryIdx = path.indexOf("?");
             if (queryIdx > 0) path = path.substring(0, queryIdx);
             String msgKeyVal = "/" + path;
 
+            ReciveHttpDto reciveDto = new ReciveHttpDto();
+            // method/content-type 에 따라 파라미터 파싱
+            parseRequestData(request, rawUri, reciveDto); // request 초기화 부분 포함.
+//            ByteBuf content = request.content();
+//            byte[] bytes = new byte[content.readableBytes()];
+//            content.readBytes(bytes);
+
             SocketMsgBodyVo bodyInfo = SocketUtility.getMessageInfo(httpMethod, msgKeyVal);
             if (bodyInfo == null) {
-                throw new Exception(SocketUtility.formatMessage("HttpServerDecoder url:{0} are not found",msgKeyVal));
+                throw new Exception(SocketUtility.formatMessage("HttpServerDecoder url:{0} are not found", msgKeyVal));
             }
-            String contentType = request.headers().get(HttpHeaderNames.CONTENT_TYPE, "");
-            ReciveHttpDto reciveDto = new ReciveHttpDto();
             reciveDto.setMethod(httpMethod);
             reciveDto.setContentType(contentType);
             reciveDto.setPath(msgKeyVal);
             reciveDto.setSkId(skId);
-            reciveDto.setTotalBytes(bytes);
             reciveDto.setUri(rawUri);
             reciveDto.setMsgId(bodyInfo.getMsgId());
             reciveDto.setKeepAlive(keepAlive);
             reciveDto.setRequest(copyRequest);
             for (SocketInVo in : this.loop.getInMsgList()) {
-                if(in.getInMsgId()!=null&&in.getInMsgId().equals(reciveDto.getMsgId())){
+                if (in.getInMsgId() != null && in.getInMsgId().equals(reciveDto.getMsgId())) {
                     reciveDto.setBzMethod(in.getBzMethod());
                     break;
                 }
             }
-            if(reciveDto.getBzMethod() == null){
+            if (reciveDto.getBzMethod() == null) {
                 for (SocketInVo in : this.loop.getInMsgList()) {
-                    if(in.getInMsgId() == null ||in.getInMsgId().isEmpty()){
+                    if (in.getInMsgId() == null || in.getInMsgId().isEmpty()) {
                         reciveDto.setBzMethod(in.getBzMethod());
                         break;
                     }
                 }
             }
             // method/content-type 에 따라 파라미터 파싱
-            parseRequestData(request, rawUri, reciveDto);
+            //parseRequestData(request, rawUri, reciveDto);
+
             list.add(reciveDto);
 
             if ("Y".equals(loop.getLogYn())) {
@@ -118,15 +121,14 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             ObjectNode node = mapper.createObjectNode();
             node.put("result", "fail");
             node.put("message", e.getMessage());
-            sendResponse(node.toString(),ctx.channel(),HttpResponseStatus.INTERNAL_SERVER_ERROR,keepAlive);
-
+            sendResponse(node.toString(), ctx.channel(), HttpResponseStatus.INTERNAL_SERVER_ERROR, keepAlive);
             request.release();
         }
     }
 
 
-    public void sendResponse(String message, Channel ch, HttpResponseStatus stat, boolean keepalive){
-        FullHttpResponse response = new DefaultFullHttpResponse(  HttpVersion.HTTP_1_1, stat, Unpooled.copiedBuffer(message, CharsetUtil.UTF_8) );
+    public void sendResponse(String message, Channel ch, HttpResponseStatus stat, boolean keepalive) {
+        FullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, stat, Unpooled.copiedBuffer(message, CharsetUtil.UTF_8));
         response.headers().set(HttpHeaderNames.CONTENT_TYPE, "application/json; charset=UTF-8");
         response.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes());
 
@@ -142,7 +144,7 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
 
     /**
      * HTTP method / Content-Type 에 따라 파라미터를 ReciveHttpDto.data 에 파싱
-     *
+     * <p>
      * GET  : URL 쿼리파라미터 + 바디에 form 데이터가 있으면 함께 파싱
      * POST application/x-www-form-urlencoded : form 데이터 파싱
      * POST multipart/form-data               : multipart form 파싱
@@ -160,65 +162,96 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
                     : entry.getValue());
         }
 
+        if (request.content().readableBytes() == 0) {
+            return;
+        }
+
         // form 데이터 파싱 대상:
         //   - GET/POST 에 form body 가 있는 경우 (application/x-www-form-urlencoded, multipart/form-data)
-        boolean isFormContent = contentType.contains("application/x-www-form-urlencoded")|| contentType.contains("multipart/form-data");
-        boolean isJson = contentType.contains("application/json");
+        if (contentType.contains("application/json")) {
 
-        if(isJson){
-            String json = request.content().toString(StandardCharsets.UTF_8);
+            ByteBuf content = request.content();
+            byte[] bytes = new byte[content.readableBytes()];
+            content.readBytes(bytes);
+
+            String json = new String(bytes,StandardCharsets.UTF_8);
             JsonNode root = mapper.readTree(json);
             reciveDto.setJson(root);
+            reciveDto.setTotalBytes(bytes);
 
-        }else if (isFormContent || HttpMethod.GET.equals(method)) {
-            if (request.content().readableBytes() > 0) {
-                HttpPostRequestDecoder formDecoder = null;
-                try {
-                    formDecoder = new HttpPostRequestDecoder(request);
-                    for (InterfaceHttpData data : formDecoder.getBodyHttpDatas()) {
-                        if (data.getHttpDataType() == InterfaceHttpData.HttpDataType.Attribute) {
-                            // 일반 텍스트 필드
-                            Attribute attr = (Attribute) data;
-                            reciveDto.getData().put(attr.getName(), attr.getValue());
+        }else if (contentType.contains("application/x-www-form-urlencoded")) {
+            ByteBuf content = request.content();
+            byte[] bytes = new byte[content.readableBytes()];
+            content.readBytes(bytes);
+            reciveDto.setTotalBytes(bytes);
+            String strBytes = new String(bytes,StandardCharsets.UTF_8);
+            if (strBytes != null && !strBytes.isEmpty()) {
+                for (String field : strBytes.split("&")) {
+                    if (field.isEmpty()) {
+                        continue;
+                    }
+                    String[] pair = field.split("=", 2);
+                    String key = URLDecoder.decode(pair[0], "UTF-8");
+                    String value = pair.length == 2 ? pair[1]: "";
+                    reciveDto.getData().put(key,value);
+                }
+            }
+        }else if (contentType.contains("multipart/form-data")) {
+            HttpPostRequestDecoder formDecoder = null;
+            try {
+                formDecoder = new HttpPostRequestDecoder(request);
+                for (InterfaceHttpData data : formDecoder.getBodyHttpDatas()) {
+                    if (data.getHttpDataType() == InterfaceHttpData.HttpDataType.Attribute) {
+                        // 일반 텍스트 필드
+                        Attribute attr = (Attribute) data;
+                        reciveDto.getData().put(attr.getName(), attr.getValue());
 
-                        } else if (data.getHttpDataType() == InterfaceHttpData.HttpDataType.FileUpload) {
-                            // 파일 필드 — 파일명/타입/바이트를 맵으로 묶어서 저장
-                            // 여러 파일이면 "FILE:파일필드명_0", "FILE:파일필드명_1" ... 으로 구분
-                            FileUpload fileUpload = (FileUpload) data;
-                            if (fileUpload.isCompleted()) {
-                                 // 컨트롤러에서 파일 꺼내기
+                    } else if (data.getHttpDataType() == InterfaceHttpData.HttpDataType.FileUpload) {
+                        // 파일 필드 — 파일명/타입/바이트를 맵으로 묶어서 저장
+                        // 여러 파일이면 "FILE:파일필드명_0", "FILE:파일필드명_1" ... 으로 구분
+                        FileUpload fileUpload = (FileUpload) data;
+                        if (fileUpload.isCompleted()) {
+                            // 컨트롤러에서 파일 꺼내기
 //                                  Map<String, Object> file = (Map<String, Object>) reciveDto.getData().get("FILE:avatar");
 //                                  byte[]  fileBytes    = (byte[]) file.get("bytes");
 //                                  String  fileName     = (String) file.get("filename");
 //                                  String  contentType  = (String) file.get("contentType");
-                                Map<String, Object> fileInfo = new LinkedHashMap<>();
-                                fileInfo.put("filename",    fileUpload.getFilename());
-                                fileInfo.put("contentType", fileUpload.getContentType());
-                                fileInfo.put("bytes",       fileUpload.get()); // byte[]
+                            Map<String, Object> fileInfo = new LinkedHashMap<>();
+                            fileInfo.put("filename", fileUpload.getFilename());
+                            fileInfo.put("contentType", fileUpload.getContentType());
+                            fileInfo.put("bytes", fileUpload.get()); // byte[]
 
-                                String fileKey = "FILE:" + fileUpload.getName();
-                                // 같은 필드명으로 여러 파일이 오면 리스트로 합산
-                                Object existing = reciveDto.getData().get(fileKey);
-                                if (existing == null) {
-                                    reciveDto.getData().put(fileKey, fileInfo);
-                                } else if (existing instanceof List) {
-                                    ((java.util.List<Object>) existing).add(fileInfo);
-                                } else {
-                                    List<Object> list = new ArrayList<>();
-                                    list.add(existing);
-                                    list.add(fileInfo);
-                                    reciveDto.getData().put(fileKey, list);
-                                }
+                            String fileKey = "FILE:" + fileUpload.getName();
+                            // 같은 필드명으로 여러 파일이 오면 리스트로 합산
+                            Object existing = reciveDto.getData().get(fileKey);
+                            if (existing == null) {
+                                reciveDto.getData().put(fileKey, fileInfo);
+                            } else if (existing instanceof List) {
+                                ((java.util.List<Object>) existing).add(fileInfo);
+                            } else {
+                                List<Object> list = new ArrayList<>();
+                                list.add(existing);
+                                list.add(fileInfo);
+                                reciveDto.getData().put(fileKey, list);
                             }
                         }
                     }
-                } catch (Exception e) {
-                    logger.warn("parseRequestData form decode fail :: {}", e.getMessage());
-                } finally {
-                    if (formDecoder != null) formDecoder.destroy();
                 }
+            } catch (Exception e) {
+                logger.warn("parseRequestData form decode fail :: {}", e.getMessage());
+            } finally {
+                if (formDecoder != null) formDecoder.destroy();
             }
         }
+
+        // 잔여 버퍼 초기화
+        if(request.content().readableBytes() > 0){
+            ByteBuf content = request.content();
+            byte[] bytes = new byte[content.readableBytes()];
+            content.readBytes(bytes);
+            logger.info("parseRequestData unsolved data bytes ={}",new String(bytes));
+        }
+
     }
 
 }
