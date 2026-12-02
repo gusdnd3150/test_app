@@ -56,8 +56,11 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
 //          2. 빈 inMsgId — 와일드카드 fallback
         boolean directRes = false; // 즉시응답
         FullHttpRequest request = fullHttpResponse;
+//        logger.info("sadasdd ::: {}",request);
         boolean keepAlive = HttpUtil.isKeepAlive(request);
+
         try {
+            FullHttpRequest copyRequest = request.copy();
             String skId = ctx.channel().attr(ChannelKeys.SK_ID).get();
             String trafficMonitor = ctx.channel().attr(ChannelKeys.TRAFFIC_MONITOR).get();
             String httpMethod = request.method().name(); // GET, POST, PUT, DELETE ...
@@ -84,8 +87,10 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             reciveDto.setPath(msgKeyVal);
             reciveDto.setSkId(skId);
             reciveDto.setTotalBytes(bytes);
+            reciveDto.setUri(rawUri);
             reciveDto.setMsgId(bodyInfo.getMsgId());
             reciveDto.setKeepAlive(keepAlive);
+            reciveDto.setRequest(copyRequest);
             for (SocketInVo in : this.loop.getInMsgList()) {
                 if(in.getInMsgId()!=null&&in.getInMsgId().equals(reciveDto.getMsgId())){
                     reciveDto.setBzMethod(in.getBzMethod());
@@ -114,6 +119,8 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             node.put("result", "fail");
             node.put("message", e.getMessage());
             sendResponse(node.toString(),ctx.channel(),HttpResponseStatus.INTERNAL_SERVER_ERROR,keepAlive);
+
+            request.release();
         }
     }
 
@@ -162,8 +169,8 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             String json = request.content().toString(StandardCharsets.UTF_8);
             JsonNode root = mapper.readTree(json);
             reciveDto.setJson(root);
-        }
-        else if (isFormContent || HttpMethod.GET.equals(method)) {
+
+        }else if (isFormContent || HttpMethod.GET.equals(method)) {
             if (request.content().readableBytes() > 0) {
                 HttpPostRequestDecoder formDecoder = null;
                 try {

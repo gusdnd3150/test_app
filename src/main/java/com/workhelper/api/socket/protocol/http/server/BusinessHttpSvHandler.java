@@ -57,6 +57,9 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
                 node.put("result", "ok");
                 sendResponse(node.toString(), ctx.channel(), HttpResponseStatus.OK,keepAlive);
                 
+            }else if (rslt instanceof FullHttpResponse) { // 자체 객체 반환시
+                ctx.channel().writeAndFlush(rslt).addListener(ChannelFutureListener.CLOSE);
+
             }else if ((rslt instanceof Collection<?> || rslt instanceof Map<?, ?>) &&  mapper.canSerialize(rslt.getClass())) { // Map 등 시리얼라이즈 가능한 선에서 자유롭게 반환
                 byte[] json = mapper.writeValueAsBytes(rslt);
                 JsonNode node = mapper.readTree(json);
@@ -64,6 +67,7 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
                 
             }else if (rslt instanceof String) { // Map 등 시리얼라이즈 가능한 선에서 자유롭게 반환
                 sendResponse(rslt.toString(), ctx.channel(), HttpResponseStatus.OK,keepAlive);
+
             }else{
                 // 직렬화 불가능한 타입의 경우 에러 반환
                 throw new Exception("server return message error");
@@ -90,6 +94,12 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
             node.put("message", e.getMessage());
             sendResponse(node.toString(), ctx.channel(), HttpResponseStatus.INTERNAL_SERVER_ERROR,keepAlive);
             logger.error("channelRead exception :: LOOP_GRP={} ReciveHttpDto={}",loop.getLoopGrp(),reciveDto,e);
+        }finally {
+            FullHttpRequest copyRequest = reciveDto.getRequest();
+            if (copyRequest != null) {
+                reciveDto.setRequest(null); // DTO에 남은 참조를 제거해 중복 해제 방지
+                copyRequest.release();
+            }
         }
     }
 
