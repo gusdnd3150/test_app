@@ -127,6 +127,7 @@ public class HttpEventClientManager implements ProtocolIf {
                         pipeline.addLast(new HttpClientCodec());
                         pipeline.addLast(new HttpObjectAggregator(loop.getMaxLeng()));
                         pipeline.addLast(new IdleStateHandler(3, 0, 0, TimeUnit.SECONDS));
+
                         pipeline.addLast("decoder",new HttpClientDecoder(loop));
                         pipeline.addLast(new HttpClientHandler(loop));
                         pipeline.addLast(workTh, "businessProcess", new ClientBusinessHandler(loop));

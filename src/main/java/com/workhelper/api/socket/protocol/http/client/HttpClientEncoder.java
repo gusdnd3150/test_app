@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.workhelper.api.socket.SocketMain;
 import com.workhelper.api.socket.SocketUtility;
 import com.workhelper.api.socket.protocol.common.ChannelKeys;
+import com.workhelper.api.socket.protocol.http.ContentTypes;
 import com.workhelper.api.socket.protocol.http.client.dto.RequestHttpDto;
 import com.workhelper.api.socket.protocol.http.client.dto.ResponseHttpDto;
 import com.workhelper.api.socket.vo.SocketLoopVo;
@@ -86,12 +87,13 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
      * POST multipart   → 나머지 data 키는 텍스트 필드, FILE:* 키는 파일 파트로 전송 -- 준비중
      */
     public FullHttpRequest sendHttpRequest(Channel channel, RequestHttpDto sendDto) throws Exception {
-        String contentType = sendDto.getContentType().toLowerCase();
+        //String contentType = sendDto.getContentType().toLowerCase();
+        ContentTypes type = sendDto.getContentTy();
+
         SocketMsgBodyVo body = SocketUtility.getMessageInfo("MSG_ID",sendDto.getMsgId());
 
         HttpMethod method = HttpMethod.valueOf(body.getMsgKeyType()); // GET,POST ...
         String basePath = body.getMsgKeyVal(); // URL,  '/api/test' 형식
-        FullHttpRequest request = null;
 
         InetSocketAddress remote = (InetSocketAddress) channel.remoteAddress();
         String host = remote.getHostString();
@@ -99,15 +101,19 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
             host += ":" + remote.getPort();
         }
 
-        if (HttpMethod.GET.equals(method)) {
-            request = sendGet( host, basePath, sendDto);
-        } else if ("form".equals(contentType)) {
-            request = sendForm( host, basePath, method, sendDto);
-        } else {
-            // 기본:POST JSON (totalBytes → body)
-            request = sendJson( host, basePath, method, sendDto);
+        FullHttpRequest request = null;
+        switch (type){
+            case FORM:
+                //request = sendGet( host, basePath, sendDto);
+                request = sendForm( host, basePath, method, sendDto);
+                break;
+            case APPLICATION_JSON:
+                request = sendJson( host, basePath, method, sendDto);
+                break;
+            default:
+                request = sendGet(host,basePath,sendDto);
+                break;
         }
-
         return request;
     }
 
@@ -119,13 +125,11 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
         StringBuilder sb = new StringBuilder(basePath);
         boolean first = true;
         for (Map.Entry<String, Object> e : send.getData().entrySet()) {
-            if (send.getMethod().equals(e.getKey()) || send.getContentType().equals(e.getKey())) continue;
             sb.append(first ? "?" : "&");
             sb.append(e.getKey()).append("=").append(e.getValue());
             first = false;
         }
-        FullHttpRequest request = new DefaultFullHttpRequest(
-                HttpVersion.HTTP_1_1, HttpMethod.GET, sb.toString(), Unpooled.EMPTY_BUFFER);
+        FullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, sb.toString(), Unpooled.EMPTY_BUFFER);
         request.headers().set(HttpHeaderNames.HOST, host);
         request.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
         request.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.KEEP_ALIVE);
@@ -138,15 +142,13 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
     private FullHttpRequest sendForm( String host, String basePath, HttpMethod method, RequestHttpDto send) {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, Object> e : send.getData().entrySet()) {
-            if (send.getMethod().equals(e.getKey()) || send.getContentType().equals(e.getKey())) continue;
             if (sb.length() > 0) sb.append("&");
             sb.append(e.getKey()).append("=").append(e.getValue());
         }
         byte[] body = sb.toString().getBytes(StandardCharsets.UTF_8);
-        FullHttpRequest request = new DefaultFullHttpRequest(
-                HttpVersion.HTTP_1_1, method, basePath, Unpooled.wrappedBuffer(body));
+        FullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, method, basePath, Unpooled.wrappedBuffer(body));
         request.headers().set(HttpHeaderNames.HOST, host);
-        request.headers().set(HttpHeaderNames.CONTENT_TYPE, "application/x-www-form-urlencoded; charset=UTF-8");
+        request.headers().set(HttpHeaderNames.CONTENT_TYPE, ContentTypes.FORM.getValue()+"; charset=UTF-8");
         request.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, body.length);
         request.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.KEEP_ALIVE);
         return request;
@@ -158,10 +160,9 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
      */
     private FullHttpRequest sendJson( String host, String basePath, HttpMethod method, RequestHttpDto send) throws Exception {
         byte[] body = mapper.writeValueAsBytes(send.getData());
-        FullHttpRequest request = new DefaultFullHttpRequest(
-                HttpVersion.HTTP_1_1, method, basePath, Unpooled.wrappedBuffer(body));
+        FullHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, method, basePath, Unpooled.wrappedBuffer(body));
         request.headers().set(HttpHeaderNames.HOST, host);
-        request.headers().set(HttpHeaderNames.CONTENT_TYPE, "application/json; charset=UTF-8");
+        request.headers().set(HttpHeaderNames.CONTENT_TYPE, ContentTypes.APPLICATION_JSON.getValue()+"; charset=UTF-8");
         request.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, body.length);
         request.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.KEEP_ALIVE);
         return request;

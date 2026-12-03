@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.workhelper.api.socket.SocketUtility;
 import com.workhelper.api.socket.protocol.common.ChannelKeys;
+import com.workhelper.api.socket.protocol.http.ContentTypes;
 import com.workhelper.api.socket.protocol.http.client.dto.ResponseHttpDto;
 import com.workhelper.api.socket.protocol.http.server.dto.ReciveHttpDto;
 import com.workhelper.api.socket.protocol.message.codec.MessageIf;
@@ -47,6 +48,7 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
         FullHttpResponse response = fullHttpResponse;
         String skId = ctx.channel().attr(ChannelKeys.SK_ID).get();
         try {
+            FullHttpResponse resCopy = response.copy();
             String msgId = ctx.channel().attr(ChannelKeys.HTTP_REQ).get();
             String param = ctx.channel().attr(ChannelKeys.CH_PARAM).get();
             ByteBuf content = response.content();
@@ -59,15 +61,24 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
                 throw new Exception("msgId:" + msgId + " are not found");
             }
 
-            String contentType = response.headers().get(HttpHeaderNames.CONTENT_TYPE, "");
+            // charset 제거 (ex. application/json;charset=UTF-8)
+             String contentType = response.headers().get(HttpHeaderNames.CONTENT_TYPE, "");
+             int idx = contentType.indexOf(';');
+             if (idx >= 0) {
+                 contentType = contentType.substring(0, idx).trim();
+             }
+             logger.info("decode [alias] :: tt={}",contentType);
+             ContentTypes type = ContentTypes.fromValue(contentType);
+
             int statusCode= response.status().code();
             ResponseHttpDto reciveDto = new ResponseHttpDto();
-            reciveDto.setContentType(contentType);
+            reciveDto.setContentType(type);
             reciveDto.setSkId(skId);
             reciveDto.setResponseCode(statusCode);
             reciveDto.setMsgId(bodyInfo.getMsgId());
             reciveDto.setTotalBytes(bytes);
             reciveDto.setParameter(param);
+            reciveDto.setResponse(resCopy);
             for (SocketInVo in : this.loop.getInMsgList()) {
                 if (in.getInMsgId() != null && in.getInMsgId().equals(reciveDto.getMsgId())) {
                     reciveDto.setBzMethod(in.getBzMethod());
@@ -82,12 +93,11 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
                     }
                 }
             }
-            parseResponseData(bytes,contentType, reciveDto);
+            parseResponseData(bytes,type, reciveDto);
 
             if ("Y".equals(this.loop.getLogYn())) {
-                //String body = response.content().toString(StandardCharsets.UTF_8);
                 String logs = SocketUtility.formatMessage("HTTP RESPONSE [ URL={0} , CONTENT_TYPE={1}, STATUS={2}, HEADERS={3}, TOTALBYTES={4}]",
-                        bodyInfo.getMsgKeyVal(),contentType,statusCode,response.headers(),new String(bytes));
+                        bodyInfo.getMsgKeyVal(),type,statusCode,response.headers(),new String(bytes));
                 logger.info("decode data:{}",logs);
                 SocketUtility.logPacket(loop.getLoopGrp(), skId, msgId, " IN", logs);
             }
@@ -109,28 +119,26 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
      * POST multipart/form-data               : multipart form 파싱
      * 그 외 (application/json 등)            : raw bytes 만 totalBytes 에 보존
      */
-    private void parseResponseData(byte[] content , String contentType, ResponseHttpDto reciveDto) throws Exception {
-        // charset 제거 (ex. application/json;charset=UTF-8)
-        int idx = contentType.indexOf(';');
-        if (idx >= 0) {
-            contentType = contentType.substring(0, idx).trim();
+    private void parseResponseData(byte[] content , ContentTypes contentType, ResponseHttpDto reciveDto) throws Exception {
+
+        if(contentType == null){
+            return;
         }
+        String contentTyStr = contentType.getValue();
 
-        reciveDto.setContentType(contentType);
-
-        if (contentType.contains("json")) {
+        if (contentTyStr.contains("json")) {
             reciveDto.setJson(mapper.readTree(content));
 
-        } else if (contentType.contains("xml")) {
+        } else if (contentTyStr.contains("xml")) {
             String xml = new String(content,StandardCharsets.UTF_8);
             reciveDto.getData().put("XML",xml);
 
-        } else if (contentType.startsWith("text/")) {
+        } else if (contentTyStr.startsWith("text/")) {
 
             String text = new String(content,StandardCharsets.UTF_8);
             reciveDto.getData().put("TEXT",text);
 
-        } else if (contentType.startsWith("image/")) {
+        } else if (contentTyStr.startsWith("image/")) {
             reciveDto.getData().put("IMAGE",content);
         } else if ("application/pdf".equals(contentType)) {
             reciveDto.getData().put("PDF",content);

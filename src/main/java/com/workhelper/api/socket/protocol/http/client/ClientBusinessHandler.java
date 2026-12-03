@@ -4,10 +4,14 @@ import com.workhelper.api.socket.SocketMain;
 import com.workhelper.api.socket.SocketUtility;
 import com.workhelper.api.socket.dto.ReciveDto;
 import com.workhelper.api.socket.protocol.common.ChannelKeys;
+import com.workhelper.api.socket.protocol.http.client.dto.ResponseHttpDto;
 import com.workhelper.api.socket.vo.SocketLoopVo;
+import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.handler.codec.http.FullHttpRequest;
+import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.util.concurrent.EventExecutor;
 import io.netty.util.concurrent.SingleThreadEventExecutor;
 import org.slf4j.Logger;
@@ -30,7 +34,7 @@ public class ClientBusinessHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-        ReciveDto reciveDto = (ReciveDto) msg;
+        ResponseHttpDto reciveDto = (ResponseHttpDto) msg;
         Channel ch = ctx.channel();
         try {
             reciveDto.setChannel(ch);
@@ -61,6 +65,12 @@ public class ClientBusinessHandler extends ChannelInboundHandlerAdapter {
             }
         } catch (Exception e) {
             logger.error("channelRead exceptopn :: LOOP_GRP={} reciveDto={}",socketDto.getLoopGrp(),reciveDto,e);
+        }finally {
+            FullHttpResponse copyResponse = reciveDto.getResponse();
+            if (copyResponse != null) {
+                reciveDto.setResponse(null);
+                copyResponse.release();
+            }
         }
     }
 }

@@ -107,8 +107,6 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
                     }
                 }
             }
-            // method/content-type 에 따라 파라미터 파싱
-            //parseRequestData(request, rawUri, reciveDto);
 
             list.add(reciveDto);
 
