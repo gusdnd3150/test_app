@@ -61,10 +61,9 @@ public class HttpEventClientManager implements ProtocolIf {
         bootstrap.group(group)
                 .channel(NioSocketChannel.class)
                 .option(ChannelOption.SO_KEEPALIVE, true)
-                .option(ChannelOption.SO_TIMEOUT, 3000)
-                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 3000)
+                .option(ChannelOption.SO_TIMEOUT, 1000) // 타임아웃
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000) // 타임아웃
                 .option(ChannelOption.TCP_NODELAY, true);
-
         for (SocketVo socketVo : loop.getSocketDtoList()) {
             if ("Y".equals(socketVo.getUseYn())){
                 logger.info("sendHttpRequest pool create :: LOOP_GRP:{} SK_ID:{}",loop.getLoopGrp(),socketVo);

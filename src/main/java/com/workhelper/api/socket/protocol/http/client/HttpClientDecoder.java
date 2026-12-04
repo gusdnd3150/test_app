@@ -67,7 +67,7 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
              if (idx >= 0) {
                  contentType = contentType.substring(0, idx).trim();
              }
-             logger.info("decode [alias] :: tt={}",contentType);
+           //  logger.info("decode [alias] :: tt={}",contentType);
              ContentTypes type = ContentTypes.fromValue(contentType);
 
             int statusCode= response.status().code();

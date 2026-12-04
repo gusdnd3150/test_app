@@ -45,10 +45,10 @@ public class ClientBusinessHandler extends ChannelInboundHandlerAdapter {
                 throw new Exception(error);
             }
 
-            logger.info("BusinessHandler channelRead run action info :: LOOP_GRP={}, BZ_METHOD ={}",socketDto.getLoopGrp(),reciveDto.getBzMethod());
             SocketMain.actionRegistry.runAction(reciveDto.getBzMethod(), reciveDto);
 
             if("Y".equals(socketDto.getLogYn())){
+                logger.info("BusinessHandler channelRead run action info :: LOOP_GRP={}, BZ_METHOD ={}",socketDto.getLoopGrp(),reciveDto.getBzMethod());
                 int count = counter.incrementAndGet();
                 if (count % 30 == 0) {
                     EventExecutor executor = ctx.executor();
