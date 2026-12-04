@@ -3,6 +3,8 @@ package com.workhelper.api.controller;
 import com.workhelper.api.config.IniConfig;
 import com.workhelper.api.model.SMap;
 import com.workhelper.api.socket.SendHelper;
+import com.workhelper.api.socket.dto.CachingDto;
+import com.workhelper.api.socket.dto.Snapshot;
 import com.workhelper.api.socket.protocol.actions.BzHandler;
 import com.workhelper.api.socket.protocol.actions.SchHandler;
 import com.workhelper.api.socket.protocol.http.ContentTypes;
@@ -24,10 +26,7 @@ import org.springframework.stereotype.Component;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -35,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class TestController {
 
     Map<String, List<Map<String, String>>> alias;
-    Map<String, String> cachingMap =  new ConcurrentHashMap<>();
+    Map<String, CachingDto> cachingMap =  new ConcurrentHashMap<>();
     String targetIp = "127.0.0.1";
     int targetPort = 5000;
 
@@ -52,6 +51,7 @@ public class TestController {
     @BzHandler("requestClient")
     public FullHttpResponse requestClient(ReciveHttpDto request) {
         FullHttpResponse res = null;
+        long currentMs = System.currentTimeMillis();
 
         try {
             byte[] totalBytes = request.getTotalBytes();
@@ -68,18 +68,23 @@ public class TestController {
 
                 String plcAlias = bodys.getString("PLCALIAS");
                 String rangeAlias = bodys.getString("RANGEALIAS");
-                String rsltData = null;
+                CachingDto rsltData = null;
+                //rsltData = cachingMap.get(plcAlias+rangeAlias);
                 rsltData = cachingMap.get(plcAlias+rangeAlias);
                 if(null == rsltData){
                     res = RestUtils.send(request.getRequest(),targetIp,targetPort);
                 }else{
-                    res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(rsltData.getBytes()));
+                    Snapshot snh = rsltData.snapshot();
+                    String data = snh.getData();
+                    long msSec = snh.getUpdDt();
+                    res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data.getBytes()));
                 }
 
             }else if("WRITE".equals(bodys.get("COMMAND"))){
                 // 특정 ip 한해 요청 허용
                 res = RestUtils.send(request.getRequest(),targetIp,targetPort);
             }else{
+                // status 등등
                 res = RestUtils.send(request.getRequest(),targetIp,targetPort);
             }
         } catch (Exception e) {
@@ -131,7 +136,18 @@ public class TestController {
             String rangeAlias = alias[1];
             String pos = alias[2];
             //log.info("requestServerResponse  {}:::{}",params,new String(request.getTotalBytes()));
-            cachingMap.put(plcAlias+rangeAlias,new String(request.getTotalBytes()));
+            String key = plcAlias+rangeAlias;
+            String readData = new String(request.getTotalBytes());
+
+            cachingMap.compute(key, (k, dto) -> {
+                if (dto == null) {
+                    return new CachingDto(readData);
+                }
+                dto.setData(readData);
+                return dto;
+            });
+
+
         } catch (Exception e) {
             log.error("requestServerResponse exception={}", e);
         }
