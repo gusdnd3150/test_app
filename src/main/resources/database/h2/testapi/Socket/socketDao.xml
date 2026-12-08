@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS#{//mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="socket">
+
+    
+    <select id="selectSkCount" resultType="int">
+		SELECT count(1)
+		FROM TB_SK_PKG_SK_DT
+		where 1=1
+		<include refid="whereInfo" />
+	</select>
+
+	<select id="selectSk" resultType="smap">
+        SELECT
+            LOOP_GRP
+            ,SK_ID
+            ,EVENT_GRP
+            ,SK_IP
+            ,SK_PORT
+            ,USE_YN
+            ,TRAFFIC_MONITOR
+            ,CHANNEL_COLOR
+		FROM TB_SK_PKG_SK_DT
+		where 1=1
+   		<include refid="whereInfo" />
+	    LIMIT #{ROWS} OFFSET #{BEGIN_ROW}
+	</select>
+
+	<sql id="whereInfo">
+		<if test="PKG_ID != ''  and  PKG_ID != null">
+           AND  PKG_ID LIKE '%'||#{PKG_ID}||'%'
+         </if>
+         <if test="SK_ID != ''  and  SK_ID != null">
+           AND  SK_ID LIKE '%'||#{SK_ID}||'%'
+         </if>
+         <if test="HD_ID != ''  and  HD_ID != null">
+           AND  HD_ID = #{HD_ID}
+         </if>
+        <if test="LOOP_GRP != ''  and  LOOP_GRP != null">
+           AND  LOOP_GRP = #{LOOP_GRP}
+         </if>
+         <if test="SK_TYPE != ''  and  SK_TYPE != null">
+           AND  SK_TYPE = #{SK_TYPE}
+         </if>
+        <if test="SOCKET_TY != ''  and  SOCKET_TY != null">
+           AND  SOCKET_TY = #{SOCKET_TY}
+         </if>
+         <if test="SK_PORT != ''  and  SK_PORT != null">
+           AND  SK_PORT LIKE '%'||#{SK_PORT}||'%'
+         </if>
+
+         <if test="END_POINT_ROLE != ''  and  END_POINT_ROLE != null">
+           AND  END_POINT_ROLE LIKE '%'||#{END_POINT_ROLE}||'%'
+         </if>
+            <if test="SK_LOG != ''  and  SK_LOG != null">
+           AND  SK_LOG = #{SK_LOG}
+         </if>
+            <if test="CONN_TYPE != ''  and  CONN_TYPE != null">
+           AND  CONN_TYPE = #{CONN_TYPE}
+         </if>
+
+         <if test="USE_YN != ''  and  USE_YN != null">
+           AND  USE_YN = #{USE_YN}
+         </if>
+	</sql>
+
+
+	<update id="mergeSocket">
+		MERGE INTO TB_SK_PKG_SK_DT (
+            LOOP_GRP
+			,SK_ID
+			,EVENT_GRP
+			,SK_IP
+			,SK_PORT
+			,USE_YN
+			,TRAFFIC_MONITOR
+			,CHANNEL_COLOR
+        ) KEY (LOOP_GRP, SK_ID)
+        VALUES (
+             #{LOOP_GRP}
+			,#{SK_ID}
+			,#{EVENT_GRP}
+			,#{SK_IP}
+			,#{SK_PORT}
+			,#{USE_YN}
+			,#{TRAFFIC_MONITOR}
+			,#{CHANNEL_COLOR}
+        )
+	</update>
+
+
+    <delete id="deleteSocket">
+        DELETE FROM TB_SK_PKG_SK_DT
+        WHERE
+        <foreach collection="list" item="item" separator=" OR ">
+            (SK_ID = #{item.SK_ID} AND LOOP_GRP = #{item.LOOP_GRP})
+          </foreach>
+    </delete>
+
+
+    <select id="selectLoopListCount" resultType="int">
+		SELECT count(1)
+		FROM TB_SK_PKG_SK_MST
+		where 1=1
+		<include refid="whereInfo" />
+	</select>
+
+	<select id="selectLoopList" resultType="smap">
+
+        SELECT
+            A.PKG_ID
+            ,A.LOOP_GRP
+            ,A.END_POINT_ROLE
+            ,A.SOCKET_TY
+            ,A.CONN_TYPE
+            ,A.HD_ID
+            ,A.LOOP_THR_CNT
+            ,A.USE_YN
+            ,A.DELIMITER
+            ,A.MAX_LENG
+            ,A.MIN_LENG
+            ,A.WK_THR_CNT
+            ,A.WEBSK_PATH
+            ,A.LOAD_TYPE
+        FROM TB_SK_PKG_SK_MST A
+		where 1=1
+   		<include refid="whereInfo" />
+	    LIMIT #{ROWS} OFFSET #{BEGIN_ROW}
+	</select>
+
+
+
+
+
+	<update id="mergeLoop">
+
+    MERGE INTO TB_SK_PKG_SK_MST (
+        PKG_ID
+        ,LOOP_GRP
+        ,END_POINT_ROLE
+        ,SOCKET_TY
+        ,CONN_TYPE
+        ,HD_ID
+        ,LOOP_THR_CNT
+        ,USE_YN
+        ,DELIMITER
+        ,MAX_LENG
+        ,MIN_LENG
+        ,WK_THR_CNT
+        ,WEBSK_PATH
+        ,LOAD_TYPE
+    ) KEY (PKG_ID, LOOP_GRP)
+    VALUES (
+          #{PKG_ID}
+        ,#{LOOP_GRP}
+        ,#{END_POINT_ROLE}
+        ,#{SOCKET_TY}
+        ,#{CONN_TYPE}
+        ,#{HD_ID}
+        ,#{LOOP_THR_CNT}
+        ,#{USE_YN}
+        ,#{DELIMITER}
+        ,#{MAX_LENG}
+        ,#{MIN_LENG}
+        ,#{WK_THR_CNT}
+        ,#{WEBSK_PATH}
+        ,#{LOAD_TYPE}
+    )
+	</update>
+
+
+    <delete id="deleteLoop">
+        DELETE FROM TB_SK_PKG_SK_MST
+        WHERE
+        <foreach collection="list" item="item" separator=" OR ">
+            (SK_ID = #{item.PKG_ID} AND LOOP_GRP = #{item.LOOP_GRP})
+          </foreach>
+    </delete>
+
+</mapper>

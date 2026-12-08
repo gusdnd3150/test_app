@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS#{//mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="socketHeaderDao">
+
+    
+    <select id="selectHeaderListCount" resultType="int">
+		SELECT
+            COUNT(1)
+        FROM TB_SK_MSG_HD
+        WHERE 1=1
+		<include refid="whereInfo" />
+	</select>
+
+	<select id="selectHeaderList" resultType="smap">
+        SELECT *
+        FROM (
+             SELECT
+                HD_ID
+                ,HD_TYPE
+                ,HD_NAME
+                ,HD_DESC
+                ,MSG_CLASS
+                ,MAX_LENGTH
+                ,MIN_LENGTH
+            FROM TB_SK_MSG_HD
+            WHERE 1=1
+        ) T
+        WHERE 1=1
+   		<include refid="whereInfo" />
+	    LIMIT #{ROWS} OFFSET #{BEGIN_ROW}
+	</select>
+
+	<sql id="whereInfo">
+		<if test="HD_ID != ''  and  HD_ID != null">
+           AND  HD_ID LIKE '%'||#{HD_ID}||'%'
+         </if>
+
+         <if test="HD_TYPE != ''  and  HD_TYPE != null">
+           AND HD_TYPE = #{HD_TYPE}
+         </if>
+
+         <if test="HD_NAME != ''  and  HD_NAME != null">
+           AND HD_NAME LIKE '%'||#{HD_NAME}||'%'
+         </if>
+         <if test="HD_DESC != ''  and  HD_DESC != null">
+           AND HD_DESC = #{HD_DESC}
+         </if>
+        <if test="MAX_LENGTH != ''  and  MAX_LENGTH != null">
+           AND MAX_LENGTH = #{MAX_LENGTH}
+         </if>
+        <if test="MIN_LENGTH != ''  and  MIN_LENGTH != null">
+           AND MIN_LENGTH = #{MIN_LENGTH}
+         </if>
+	</sql>
+
+
+	<update id="saveSocketHeader">
+    MERGE INTO TB_SK_MSG_HD (
+        HD_ID
+        ,HD_TYPE
+        ,HD_NAME
+        ,HD_DESC
+        ,MSG_CLASS
+        ,MAX_LENGTH
+        ,MIN_LENGTH
+    ) KEY (HD_ID)
+    VALUES (
+        #{HD_ID}
+        ,#{HD_TYPE}
+        ,#{HD_NAME}
+        ,#{HD_DESC}
+        ,#{MSG_CLASS}
+        ,#{MAX_LENGTH}
+        ,#{MIN_LENGTH}
+    )
+	</update>
+
+
+    <select id="selectHeaderDt" resultType="smap">
+         SELECT
+            DT_ORD
+            ,HD_ID
+            ,DT_ID
+            ,DT_TYPE
+            ,DT_LEN
+            ,DT_NAME
+            ,DT_DESC
+            ,MSG_LEN_REL_YN
+            ,MSG_ID_REL_YN
+            ,DEFAULT_VALUE
+        FROM TB_SK_MSG_HD_DT
+        WHERE 1=1
+        AND HD_ID = #{HD_ID}
+	</select>
+
+
+    <delete id="deleteSocketMsgVal">
+        DELETE FROM TB_SK_MSG_HD
+        WHERE 1=1
+        AND HD_ID IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            #{item.HD_ID}
+        </foreach>
+    </delete>
+
+    
+</mapper>

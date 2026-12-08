@@ -44,6 +44,10 @@ public class DbConfig {
     @Value("${sk.datasource.password}")
     private String db1Password;
 
+    // H2 최초 생성 시 데이터를 복사해올 SQLite 파일 (비우면 스키마만 생성)
+    @Value("${sk.h2.import-sqlite:}")
+    private String h2ImportSqlite;
+
     // ================= production ==================
     @Value("${prod.database.type}")
     private String prodType;
@@ -82,6 +86,9 @@ public class DbConfig {
         ds.setMinimumIdle(1);        // 최소 유지
         ds.setConnectionTimeout(30000);
         ds.setPoolName("Hikari-Socket");
+        if ("h2".equals(db1Type)) {
+            H2Initializer.init(ds, h2ImportSqlite);
+        }
         return ds;
     }
 
@@ -93,6 +100,8 @@ public class DbConfig {
             path = "classpath:database/tibero/**/*.xml";
         }else if("oracle".equals(db1Type)) {
             path = "classpath:database/oracle/**/*.xml";
+        }else if("h2".equals(db1Type)) {
+            path = "classpath:database/h2/**/*.xml";
         }else {
         	path = "classpath:database/sqlite/**/*.xml";
         }
@@ -151,6 +160,9 @@ public class DbConfig {
         ds.setValidationTimeout(5000);
         //ds.setConnectionTestQuery("SELECT 1 FROM DUAL");
         ds.setPoolName("Hikari-Prod");
+        if ("h2".equals(prodType)) {
+            H2Initializer.init(ds, h2ImportSqlite);
+        }
         return ds;
     }
 

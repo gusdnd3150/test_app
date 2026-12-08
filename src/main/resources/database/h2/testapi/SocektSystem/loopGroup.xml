@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="loopGroup">
+    <select id="list" resultType="map">
+        SELECT A.*, B.HD_TYPE FROM TB_SK_PKG_SK_MST A
+        LEFT JOIN TB_SK_MSG_HD B ON A.HD_ID = B.HD_ID
+        WHERE A.PKG_ID = #{pkgId} ORDER BY A.LOOP_GRP
+    </select>
+    <select id="find" resultType="map">
+        SELECT A.*, B.HD_TYPE FROM TB_SK_PKG_SK_MST A
+        LEFT JOIN TB_SK_MSG_HD B ON A.HD_ID = B.HD_ID
+        WHERE A.PKG_ID = #{PKG_ID} AND A.LOOP_GRP = #{LOOP_GRP}
+    </select>
+    <select id="countName" resultType="int">
+        SELECT COUNT(*) FROM TB_SK_PKG_SK_MST WHERE LOOP_GRP = #{LOOP_GRP}
+    </select>
+    <select id="countOtherPackage" resultType="int">
+        SELECT COUNT(*) FROM TB_SK_PKG_SK_MST WHERE LOOP_GRP = #{LOOP_GRP} AND PKG_ID != #{PKG_ID}
+    </select>
+    <insert id="insert">
+        INSERT INTO TB_SK_PKG_SK_MST
+        (PKG_ID, LOOP_GRP, END_POINT_ROLE, SOCKET_TY, CONN_TYPE, HD_ID, LOOP_THR_CNT,
+         USE_YN, DELIMITER, MAX_LENG, MIN_LENG, WK_THR_CNT, WEBSK_PATH, LOAD_TYPE, LOG_YN)
+        VALUES (#{PKG_ID}, #{LOOP_GRP}, #{END_POINT_ROLE}, #{SOCKET_TY}, #{CONN_TYPE}, #{HD_ID},
+         #{LOOP_THR_CNT}, #{USE_YN}, #{DELIMITER}, #{MAX_LENG}, #{MIN_LENG}, #{WK_THR_CNT},
+         #{WEBSK_PATH}, #{LOAD_TYPE}, #{LOG_YN})
+    </insert>
+    <update id="update">
+        UPDATE TB_SK_PKG_SK_MST SET END_POINT_ROLE = #{END_POINT_ROLE}, SOCKET_TY = #{SOCKET_TY},
+        CONN_TYPE = #{CONN_TYPE}, HD_ID = #{HD_ID}, LOOP_THR_CNT = #{LOOP_THR_CNT},
+        USE_YN = #{USE_YN}, DELIMITER = #{DELIMITER}, MAX_LENG = #{MAX_LENG},
+        MIN_LENG = #{MIN_LENG}, WK_THR_CNT = #{WK_THR_CNT}, WEBSK_PATH = #{WEBSK_PATH},
+        LOAD_TYPE = #{LOAD_TYPE}, LOG_YN = #{LOG_YN}
+        WHERE PKG_ID = #{PKG_ID} AND LOOP_GRP = #{LOOP_GRP}
+    </update>
+    <delete id="deleteSockets">
+        DELETE FROM TB_SK_PKG_SK_DT WHERE LOOP_GRP = #{LOOP_GRP}
+    </delete>
+    <delete id="deleteEvents">
+        DELETE FROM TB_SK_PKG_SK_BZ WHERE PKG_ID = #{PKG_ID} AND LOOP_GRP = #{LOOP_GRP}
+    </delete>
+    <delete id="deleteInputs">
+        DELETE FROM TB_SK_PKG_SK_IN WHERE PKG_ID = #{PKG_ID} AND IN_LOOP_GRP = #{LOOP_GRP}
+    </delete>
+    <delete id="delete">
+        DELETE FROM TB_SK_PKG_SK_MST WHERE PKG_ID = #{PKG_ID} AND LOOP_GRP = #{LOOP_GRP}
+    </delete>
+</mapper>

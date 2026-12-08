@@ -4,3 +4,7 @@
 /logs/
 /.idea/
 *.iml
+# H2 local database files
+*.mv.db
+*.trace.db
+*.lock.db

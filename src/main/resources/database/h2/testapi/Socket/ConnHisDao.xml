@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "HTTPS#{//mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="connHisDao">
+
+
+    <select id="selectConnHisListCount" resultType="int">
+        SELECT COUNT(1)
+        FROM (
+            SELECT
+                A.SK_ID
+                ,A.CONN_STAT
+                ,A.REG_DT
+                ,A.CONN_IP
+                ,B.SK_IP
+                ,B.SK_PORT
+
+            FROM TB_SK_PKG_SK_CONN_HIS A
+                LEFT JOIN TB_SK_PKG_SK_DT B
+                ON A.SK_ID = B.SK_ID
+            WHERE 1=1
+        ) T
+        WHERE 1=1
+        <include refid="whereInfo"/>
+    </select>
+
+    <select id="selectConnHisList" resultType="smap">
+        SELECT *
+        FROM (
+            SELECT
+                A.SK_ID
+                ,A.CONN_STAT
+                ,A.REG_DT
+                ,A.CONN_IP
+                ,B.SK_IP
+                ,B.SK_PORT
+            FROM TB_SK_PKG_SK_CONN_HIS A
+                LEFT JOIN TB_SK_PKG_SK_DT B
+                ON A.SK_ID = B.SK_ID
+            WHERE 1=1
+            ORDER BY A.REG_DT
+        ) T
+        WHERE 1=1
+        <include refid="whereInfo"/>
+        LIMIT #{ROWS} OFFSET #{BEGIN_ROW}
+    </select>
+
+    <sql id="whereInfo">
+        <if test="SK_ID != ''  and  SK_ID != null">
+            AND SK_ID LIKE '%'||#{SK_ID}||'%'
+        </if>
+
+         <if test="SK_IP != ''  and  SK_IP != null">
+            AND SK_IP LIKE '%'||#{SK_IP}||'%'
+        </if>
+
+        <if test="CONN_STAT != ''  and  CONN_STAT != null">
+            AND CONN_STAT = #{CONN_STAT}
+        </if>
+
+        <if test="CONN_IP != ''  and  CONN_IP != null">
+            AND CONN_IP LIKE '%'||#{CONN_IP}||'%'
+        </if>
+        <if test="SK_PORT != ''  and  SK_PORT != null">
+            AND SK_PORT = #{SK_PORT}
+        </if>
+        <if test="SK_TYPE != ''  and  SK_TYPE != null">
+            AND SK_TYPE = #{SK_TYPE}
+        </if>
+        <if test="SK_CONN_TYPE != ''  and  SK_CONN_TYPE != null">
+            AND SK_CONN_TYPE = #{SK_CONN_TYPE}
+        </if>
+        <if test="STR_REG_DT!= null  and END_REG_DT != null and STR_REG_DT!= ''  and END_REG_DT != ''">
+           AND REG_DT BETWEEN #{STR_REG_DT} AND #{END_REG_DT}
+        </if>
+    </sql>
+    <!--
+
+
+        <update id="saveSocketMsgVal">
+        INSERT INTO TB_SK_MSG_VAL (
+            VAL_ID
+            ,VAL_TYPE
+            ,VAL_LEN
+            ,VAL_DESC
+        )
+        VALUES (
+            #{VAL_ID}
+            ,#{VAL_TYPE}
+            ,#{VAL_LEN}
+            ,#{VAL_DESC}
+        )
+        </update>
+
+
+        <delete id="deleteSocketMsgVal">
+            DELETE FROM TB_SK_MSG_VAL
+            WHERE 1=1
+            AND VAL_ID IN
+            <foreach collection="list" item="item" open="(" separator="," close=")">
+                #{item.VAL_ID}
+            </foreach>
+        </delete>
+    -->
+
+
+</mapper>

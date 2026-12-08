@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"HTTPS#{//mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+
+<mapper namespace="socketMsgValDao">
+
+    
+    <select id="selectMsgValListCount" resultType="int">
+		SELECT
+            COUNT(1)
+        FROM TB_SK_MSG_VAL
+        WHERE 1=1
+		<include refid="whereInfo" />
+	</select>
+
+	<select id="selectMsgValList" resultType="smap">
+        SELECT *
+        FROM (
+            SELECT
+                A.VAL_ID
+                ,A.VAL_TYPE
+                ,A.VAL_LEN
+                ,A.VAL_DESC
+                ,(
+                    SELECT COUNT(1)
+                    FROM TB_SK_MSG_BODY_DT
+                    WHERE MSG_DT_VAL_ID = A.VAL_ID
+                ) as USE_CNT
+            FROM TB_SK_MSG_VAL A
+            WHERE 1=1
+            ORDER BY A.VAL_ID
+        ) T
+        WHERE 1=1
+   		<include refid="whereInfo" />
+	    LIMIT #{ROWS} OFFSET #{BEGIN_ROW}
+	</select>
+
+	<sql id="whereInfo">
+		<if test="VAL_ID != ''  and  VAL_ID != null">
+           AND  VAL_ID LIKE '%'||#{VAL_ID}||'%'
+         </if>
+
+         <if test="VAL_TYPE != ''  and  VAL_TYPE != null">
+           AND VAL_TYPE = #{VAL_TYPE}
+         </if>
+
+         <if test="VAL_DESC != ''  and  VAL_DESC != null">
+           AND VAL_DESC LIKE '%'||#{VAL_DESC}||'%'
+         </if>
+         <if test="VAL_LEN != ''  and  VAL_LEN != null">
+           AND VAL_LEN = #{VAL_LEN}
+         </if>
+	</sql>
+
+
+	<update id="saveSocketMsgVal">
+    MERGE INTO TB_SK_MSG_VAL (
+        VAL_ID
+        ,VAL_TYPE
+        ,VAL_LEN
+        ,VAL_DESC
+    ) KEY (VAL_ID)
+    VALUES (
+        #{VAL_ID}
+        ,#{VAL_TYPE}
+        ,#{VAL_LEN}
+        ,#{VAL_DESC}
+    )
+	</update>
+
+
+    <delete id="deleteSocketMsgVal">
+        DELETE FROM TB_SK_MSG_VAL
+        WHERE 1=1
+        AND VAL_ID IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            #{item.VAL_ID}
+        </foreach>
+    </delete>
+
+    
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="kmhs1Dao">
+
+
+    <select id="selectPlcList" resultType="smap">
+        SELECT
+            PLC_ID
+             ,PLCALIAS
+             ,RANGEALIAS
+             ,USE_YN
+             ,MSG_DESC
+             ,"LENGTH"
+             ,POS
+             ,PLC_MSG
+        FROM TEMP_BI_PLC
+        WHERE 1=1
+        <if test="USE_YN != null and USE_YN != ''">
+        AND USE_YN = #{USE_YN}
+        </if>
+	</select>
+</mapper>
