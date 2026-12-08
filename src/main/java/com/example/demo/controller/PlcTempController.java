@@ -48,7 +48,8 @@ public class PlcTempController {
 	ScheduledThreadPoolExecutor barcodeSch = new ScheduledThreadPoolExecutor(1);
 
 	//String httpUrl = "http://127.0.0.1:8800";
-	String httpUrl = "http://127.0.0.1:8123";
+	@Value("${plc.http.url}")
+	String httpUrl;
 
 	String method = "POST";
 	String contentTy ="application/x-www-form-urlencoded";
@@ -230,7 +231,7 @@ public class PlcTempController {
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
 
 			if(flag != 0) {
-				logger.info("read barcode data");;
+				//logger.info("read barcode data");;
 				StringBuffer responseBody = callRestApi(httpUrl,method,contentTy,barcodeData);
 				String baseStr2 = responseBody.toString().replace("[DONE]","");
 				byte[] totalBtBody = Base64.getDecoder().decode(baseStr2);
@@ -238,6 +239,7 @@ public class PlcTempController {
 				SMap<String, Object> bodyData = parseBarcode(totalBtBody);
 				logger.info("readBarcodePlcData barcode data :: {}",bodyData);
 				if(bodyData != null) {
+					logger.info("read barcode data ::: {}",bodyData);;
 					//plcController.reciveRevBarcodeBody(bodyData);
 				}
 
