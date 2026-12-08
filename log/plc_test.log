@@ -5874,3 +5874,85 @@ java.net.BindException: Address already in use: bind
 2026-12-08 15:06:13.485 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Prod - Shutdown completed.
 2026-12-08 15:06:13.486 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Socket - Shutdown initiated...
 2026-12-08 15:06:13.487 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Socket - Shutdown completed.
+2026-12-08 17:37:42.467 [restartedMain] INFO  com.workhelper.api.WorkHelperApplication - Starting WorkHelperApplication using Java 17.0.1 on BOOK-26NOVA9J3U with PID 25172 (C:\Users\gusdn\Desktop\GIT\my\test_app\target\classes started by gusdn in C:\Users\gusdn\Desktop\GIT\my\test_app)
+2026-12-08 17:37:42.468 [restartedMain] INFO  com.workhelper.api.WorkHelperApplication - The following 1 profile is active: "h2"
+2026-12-08 17:37:43.171 [restartedMain] INFO  com.workhelper.api.config.H2ConsoleConfig - [H2] web console started :: http://localhost:3000
+2026-12-08 17:37:43.187 [restartedMain] INFO  com.workhelper.api.service.PlcServiceImpl - PlcServiceImpl ini = {LINE_PLC=[{RANGEALIAS=OFF_SOLI_CD, ADDRESS=B4208, LENGTH=1, POS=0}, {RANGEALIAS=CS1L_CD, ADDRESS=B512, LENGTH=1, POS=0}, {RANGEALIAS=CS2L_CD, ADDRESS=B384, LENGTH=1, POS=0}, {RANGEALIAS=CS3L_CD, ADDRESS=B4720, LENGTH=1, POS=0}, {RANGEALIAS=CSHL_CD, ADDRESS=B5168, LENGTH=1, POS=0}, {RANGEALIAS=OFF_WATE_CD, ADDRESS=B4144, LENGTH=1, POS=0}, {RANGEALIAS=TRML_CD, ADDRESS=B64, LENGTH=1, POS=0}, {RANGEALIAS=FIN1_CD, ADDRESS=B256, LENGTH=1, POS=0}, {RANGEALIAS=FIN2_CD, ADDRESS=B896, LENGTH=1, POS=0}, {RANGEALIAS=OKLN_CD, ADDRESS=B1024, LENGTH=1, POS=0}, {RANGEALIAS=ASPL_CD, ADDRESS=B4016, LENGTH=1, POS=0}], CTS_BCD=[{RANGEALIAS=READ_FLAG, ADDRESS=D510, LENGTH=1, POS=0}, {RANGEALIAS=DATA_BODY, ADDRESS=D1000, LENGTH=33, POS=0}]}
+2026-12-08 17:37:43.202 [restartedMain] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Socket - Starting...
+2026-12-08 17:37:43.359 [restartedMain] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Socket - Start completed.
+2026-12-08 17:37:43.408 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] schema applied (database/h2/schema.sql)
+2026-12-08 17:37:43.409 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] importing data from SQLite: C:\Users\gusdn\Desktop\GIT\my\test_app\core.db
+2026-12-08 17:37:43.528 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 1 rows into TB_SK_MSG_BODY
+2026-12-08 17:37:43.531 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_MSG_BODY_DT
+2026-12-08 17:37:43.535 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 9 rows into TB_SK_MSG_HD
+2026-12-08 17:37:43.542 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 15 rows into TB_SK_MSG_HD_DT
+2026-12-08 17:37:43.544 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_MSG_VAL
+2026-12-08 17:37:43.545 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_PKG
+2026-12-08 17:37:43.547 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_PKG_DB_IF
+2026-12-08 17:37:43.548 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_PKG_MQTT_TOPIC
+2026-12-08 17:37:43.550 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 3 rows into TB_SK_PKG_PLC_ADDR
+2026-12-08 17:37:43.552 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 1 rows into TB_SK_PKG_SCH
+2026-12-08 17:37:43.554 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_PKG_SK_BZ
+2026-12-08 17:37:43.556 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 2 rows into TB_SK_PKG_SK_CONN_HIS
+2026-12-08 17:37:43.558 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 2 rows into TB_SK_PKG_SK_DT
+2026-12-08 17:37:43.561 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 2 rows into TB_SK_PKG_SK_IN
+2026-12-08 17:37:43.564 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_PKG_SK_IN_TO_OUT
+2026-12-08 17:37:43.568 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 2 rows into TB_SK_PKG_SK_MST
+2026-12-08 17:37:43.570 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_SK_PKG_SK_OUT
+2026-12-08 17:37:43.571 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] imported 0 rows into TB_ST_CONF
+2026-12-08 17:37:43.584 [restartedMain] INFO  com.workhelper.api.config.DbConfig - [SERVICE DB mapper path] :: classpath:database/h2/**/*.xml
+2026-12-08 17:37:43.586 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/SocektSystem/loopGroup.xml
+2026-12-08 17:37:43.587 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/SocektSystem/socketSystem.xml
+2026-12-08 17:37:43.587 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/Socket/ConnHisDao.xml
+2026-12-08 17:37:43.587 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/Socket/socketDao.xml
+2026-12-08 17:37:43.587 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/Socket/socketHeaderDao.xml
+2026-12-08 17:37:43.588 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/Socket/socketIODao.xml
+2026-12-08 17:37:43.588 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/Socket/socketMsgDao.xml
+2026-12-08 17:37:43.588 [restartedMain] INFO  com.workhelper.api.config.DbConfig - Loaded Mapper XML: file:/C:/Users/gusdn/Desktop/GIT/my/test_app/target/classes/database/h2/testapi/Socket/socketMsgValDao.xml
+2026-12-08 17:37:43.812 [restartedMain] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Prod - Starting...
+2026-12-08 17:37:43.813 [restartedMain] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Prod - Start completed.
+2026-12-08 17:37:43.817 [restartedMain] INFO  com.workhelper.api.config.H2Initializer - [H2] schema applied (database/h2/schema.sql)
+2026-12-08 17:37:43.819 [restartedMain] INFO  com.workhelper.api.config.DbConfig - [PROD DB mapper path] :: classpath:database/h2/**/*.xml
+2026-12-08 17:37:44.124 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - ActionRegistry added : requestServerResponse
+2026-12-08 17:37:44.125 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - schRegistry added : schPlcRequest
+2026-12-08 17:37:44.125 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - ActionRegistry added : requestClient
+2026-12-08 17:37:44.127 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - Registry ==================================================
+2026-12-08 17:37:44.127 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - ActionRegistry total actions size = 2 
+2026-12-08 17:37:44.127 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - eventRegistry  total actions size = 0 
+2026-12-08 17:37:44.127 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - schRegistry    total actions size = 1 
+2026-12-08 17:37:44.127 [restartedMain] INFO  com.workhelper.api.socket.protocol.actions.ActionRegistry - ==========================================================
+2026-12-08 17:37:44.140 [restartedMain] INFO  com.workhelper.api.socket.SocketMain - confList  ::  size =0
+2026-12-08 17:37:44.144 [restartedMain] INFO  com.workhelper.api.socket.SocketMain - plcReadMap size=3
+2026-12-08 17:37:44.144 [restartedMain] INFO  com.workhelper.api.socket.SocketMain - initMessage  ::  size =1
+2026-12-08 17:37:44.176 [restartedMain] INFO  com.workhelper.api.socket.SocketMain - loadInitSocket  :: loop size =2
+2026-12-08 17:37:44.177 [restartedMain] INFO  com.workhelper.api.socket.SocketMain - init Schedule  :: size =1
+2026-12-08 17:37:44.221 [restartedMain] INFO  com.workhelper.api.socket.protocol.http.client.HttpEventClientManager - sendHttpRequest pool create :: LOOP_GRP:REQ_CLIENT SK_ID:SocketVo(loopGrp=REQ_CLIENT, skId=REQ_CLIENT, eventGrp=REQ_CLIENT, skIp=127.0.0.1, skPort=5000, useYn=Y, trafficMonitor=N, channelColor=#ffffff, isRunning=false)
+2026-12-08 17:37:44.229 [restartedMain] INFO  com.workhelper.api.socket.SocketMain - startLoopGrpSockect [alias] :: tt=ScheduleVo(pkgId=CORE, schId=PLC read request, schJobType=MSEC, schJob=500, bzMethod=schPlcRequest, schDesc=null, useYn=Y, regId=null, updId=null, runner=null, isRunning=false)
+2026-12-08 17:37:44.247 [restartedMain] INFO  com.workhelper.api.WorkHelperApplication - Started WorkHelperApplication in 2.102 seconds (JVM running for 2.631)
+2026-12-08 17:37:44.299 [RES_SERVER_boss-7-1] INFO  com.workhelper.api.socket.protocol.http.server.HttpKeepServerManager - HTTP SERVER START FAIL: LOOP_GRP:RES_SERVER PORT:8123 exception:{}
+java.net.BindException: Address already in use: bind
+	at java.base/sun.nio.ch.Net.bind0(Native Method)
+	at java.base/sun.nio.ch.Net.bind(Net.java:555)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.netBind(ServerSocketChannelImpl.java:337)
+	at java.base/sun.nio.ch.ServerSocketChannelImpl.bind(ServerSocketChannelImpl.java:294)
+	at io.netty.channel.socket.nio.NioServerSocketChannel.doBind(NioServerSocketChannel.java:141)
+	at io.netty.channel.AbstractChannel$AbstractUnsafe.bind(AbstractChannel.java:562)
+	at io.netty.channel.DefaultChannelPipeline$HeadContext.bind(DefaultChannelPipeline.java:1323)
+	at io.netty.channel.AbstractChannelHandlerContext.invokeBind(AbstractChannelHandlerContext.java:600)
+	at io.netty.channel.AbstractChannelHandlerContext.bind(AbstractChannelHandlerContext.java:579)
+	at io.netty.channel.DefaultChannelPipeline.bind(DefaultChannelPipeline.java:964)
+	at io.netty.channel.AbstractChannel.bind(AbstractChannel.java:260)
+	at io.netty.bootstrap.AbstractBootstrap$2.run(AbstractBootstrap.java:384)
+	at io.netty.util.concurrent.AbstractEventExecutor.runTask(AbstractEventExecutor.java:173)
+	at io.netty.util.concurrent.AbstractEventExecutor.safeExecute(AbstractEventExecutor.java:166)
+	at io.netty.util.concurrent.SingleThreadEventExecutor.runAllTasks(SingleThreadEventExecutor.java:472)
+	at io.netty.channel.nio.NioEventLoop.run(NioEventLoop.java:569)
+	at io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:1007)
+	at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+	at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+	at java.base/java.lang.Thread.run(Thread.java:833)
+2026-12-08 17:37:44.379 [REQ_CLIENT_work-3-2] INFO  com.workhelper.api.service.PlcServiceImpl - subCaching flag changed : plcalias:CTS_BCD, rangealias:READ_FLAG
+2026-12-08 17:37:49.301 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Prod - Shutdown initiated...
+2026-12-08 17:37:49.303 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Prod - Shutdown completed.
+2026-12-08 17:37:49.304 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Socket - Shutdown initiated...
+2026-12-08 17:37:49.304 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - Hikari-Socket - Shutdown completed.

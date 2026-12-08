@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -40,17 +41,14 @@ public class TestController {
     PlcService plcService;
     String plcIp;
     int plcPort;
-    String aceptIp;
 
     public TestController(@Autowired PlcService plcService
             , @Value("${plc.request.ip}")String plcIp
             , @Value("${plc.request.port}")int plcPort
-            , @Value("${plc.write.accept.ip}")String acceptIp
     ) {
         this.plcService = plcService;
         this.plcIp = plcIp;
         this.plcPort = plcPort;
-        this.aceptIp = acceptIp;
     }
 
     // 클라이언트 - 중계 - plc요청

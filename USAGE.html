@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLC 중계 미들웨어 사용 가이드</title>
+<style>
+:root { --bg:#fff; --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --soft:#f6f8fa; --accent:#0969da; --code:#eff1f3; --quote:#fff8c5; --quoteline:#d4a72c; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --line:#3d444d; --soft:#151b23; --accent:#4493f8; --code:#262c36; --quote:#2a2415; --quoteline:#9e6a03; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.65 "Malgun Gothic","Apple SD Gothic Neo",-apple-system,"Segoe UI",sans-serif; }
+nav { position:fixed; top:0; left:0; bottom:0; width:260px; overflow-y:auto; padding:24px 16px; border-right:1px solid var(--line); background:var(--soft); }
+nav .t { font-weight:700; margin:0 8px 12px; }
+nav a { display:block; padding:4px 8px; border-radius:6px; color:var(--muted); text-decoration:none; font-size:14px; }
+nav a.l3 { padding-left:22px; font-size:13px; }
+nav a:hover, nav a.on { background:var(--code); color:var(--fg); }
+main { margin-left:260px; padding:32px 48px 80px; max-width:1060px; }
+h1 { font-size:28px; margin:0 0 12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+h2 { font-size:22px; margin:36px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+h3 { font-size:17px; margin:26px 0 8px; }
+h2, h3 { scroll-margin-top:16px; }
+hr { display:none; }
+a { color:var(--accent); }
+code { font-family:Consolas,"D2Coding",monospace; font-size:13px; background:var(--code); padding:2px 5px; border-radius:4px; }
+.code { position:relative; margin:12px 0; }
+.code pre { margin:0; padding:16px; background:var(--soft); border:1px solid var(--line); border-radius:8px; overflow-x:auto; }
+.code pre code { background:none; padding:0; font-size:13px; line-height:1.5; }
+.code .lang { position:absolute; top:6px; right:62px; font-size:11px; color:var(--muted); }
+.code .copy { position:absolute; top:4px; right:6px; font-size:12px; padding:2px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); cursor:pointer; }
+.tbl { overflow-x:auto; margin:12px 0; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { border:1px solid var(--line); padding:6px 12px; text-align:left; vertical-align:top; }
+th { background:var(--soft); white-space:nowrap; }
+tbody tr:nth-child(2n) { background:var(--soft); }
+blockquote { margin:12px 0; padding:10px 14px; background:var(--quote); border-left:4px solid var(--quoteline); border-radius:0 6px 6px 0; font-size:14px; }
+ul, ol { padding-left:24px; }
+@media (max-width: 900px) { nav { display:none; } main { margin-left:0; padding:20px; } }
+@media print { nav, .copy { display:none; } main { margin:0; max-width:none; } }
+</style>
+</head>
+<body>
+<nav><div class="t">목차</div><a class="l2" href="#1-동작-구조">1. 동작 구조</a><a class="l2" href="#2-배포-폴더-구성">2. 배포 폴더 구성</a><a class="l2" href="#3-빌드">3. 빌드</a><a class="l2" href="#4-실행">4. 실행</a><a class="l3" href="#41-runbat">4.1 run.bat</a><a class="l3" href="#42-실행-옵션">4.2 실행 옵션</a><a class="l3" href="#43-프로필">4.3 프로필</a><a class="l2" href="#5-plcini">5. plc.ini</a><a class="l2" href="#6-db-설정-소켓스케줄">6. DB 설정 (소켓/스케줄)</a><a class="l3" href="#h2-웹-콘솔-h2-프로필">H2 웹 콘솔 (h2 프로필)</a><a class="l2" href="#7-api">7. API</a><a class="l3" href="#71-read">7.1 READ</a><a class="l3" href="#72-write">7.2 WRITE</a><a class="l3" href="#73-그-외-command">7.3 그 외 COMMAND</a><a class="l3" href="#74-오류">7.4 오류</a><a class="l2" href="#8-로그">8. 로그</a><a class="l2" href="#9-문제-해결">9. 문제 해결</a></nav>
+<main>
+<h1>PLC 중계 미들웨어 사용 가이드</h1>
+<p>클라이언트의 PLC 읽기/쓰기 HTTP 요청을 받아 PLC 게이트웨이로 전달하는 중계 서버입니다.<br>주기적으로 PLC 값을 읽어 캐싱해 두고, 읽기 요청에는 캐시 값을 우선 응답하여 PLC 부하를 줄입니다.</p>
+<ul><li>Java 8 / Spring Boot 2.7.18 / Netty (웹 서버 없이 <code>WebApplicationType.NONE</code> 으로 기동)</li><li>소켓·스케줄 설정은 DB(H2 또는 SQLite) 테이블에, PLC 읽기 대상은 <code>plc.ini</code> 에 정의</li></ul>
+<hr>
+<h2 id="1-동작-구조">1. 동작 구조</h2>
+<div class="code"><span class="lang"></span><button class="copy">복사</button><pre><code> 클라이언트 ──HTTP──▶ [RES_SERVER :8123] ──▶ requestClient
+                                               ├─ COMMAND=READ  → 캐시 응답 or PLC 직접 요청
+                                               ├─ COMMAND=WRITE → 허용 IP만 PLC 로 전달, 그 외는 [DONE] 응답
+                                               └─ 그 외         → PLC 로 그대로 전달
+
+ 스케줄(500ms) ──▶ schPlcRequest ──▶ [REQ_CLIENT → PLC 게이트웨이] ──응답──▶ requestServerResponse
+                     plc.ini 의 RANGE 전부 READ 요청                          ├─ mainCaching (최신값 캐시)
+                                                                              └─ subCaching  (READ_FLAG 변경 이력 큐)</code></pre></div>
+<div class="tbl"><table><thead><tr><th>구분</th><th>설명</th></tr></thead><tbody><tr><td>RES_SERVER</td><td>클라이언트 요청을 받는 HTTP 서버 소켓 (기본 <code>0.0.0.0:8123</code>)</td></tr><tr><td>REQ_CLIENT</td><td>스케줄 읽기 요청을 PLC 게이트웨이로 보내는 HTTP 클라이언트 소켓 (기본 <code>127.0.0.1:5000</code>)</td></tr><tr><td>plc.request.ip/port</td><td>캐시를 쓰지 않는 요청(직접 전달, WRITE 등)을 보낼 PLC 게이트웨이 주소</td></tr></tbody></table></div>
+<blockquote>소켓 IP/포트, 스케줄 주기는 DB 테이블(<code>TB_SK_PKG_SK_DT</code>, <code>TB_SK_PKG_SCH</code>)에서 관리합니다. (<a href="#6-db-설정-소켓스케줄">6장</a> 참고)<br>게이트웨이 주소를 바꿀 때는 <code>PLC_IP/PLC_PORT</code> 와 <code>TB_SK_PKG_SK_DT</code> 의 <code>REQ_CLIENT</code> 를 <strong>함께</strong> 바꿔야 합니다.</blockquote>
+<hr>
+<h2 id="2-배포-폴더-구성">2. 배포 폴더 구성</h2>
+<p>모든 상대 경로는 <strong>실행 경로(작업 디렉터리)</strong> 기준입니다.</p>
+<div class="code"><span class="lang"></span><button class="copy">복사</button><pre><code>C:\app\
+ ├─ rest_middleware.jar     # 빌드 결과 target\workhelper.jar 를 복사/이름 변경
+ ├─ run.bat                 # 실행 스크립트
+ ├─ plc.ini                 # PLC 읽기 대상 정의 (필수, 없으면 기동 실패)
+ ├─ core.db                 # (선택) H2 최초 생성 시 데이터를 가져올 SQLite DB
+ ├─ core_h2.mv.db           # H2 DB 파일 (최초 기동 시 자동 생성)
+ └─ log\                    # 로그 (자동 생성)</code></pre></div>
+<hr>
+<h2 id="3-빌드">3. 빌드</h2>
+<p>JDK 8 + Maven 3.5 이상</p>
+<div class="code"><span class="lang">powershell</span><button class="copy">복사</button><pre><code>mvn clean package</code></pre></div>
+<p>결과물: <code>target\workhelper.jar</code></p>
+<hr>
+<h2 id="4-실행">4. 실행</h2>
+<h3 id="41-runbat">4.1 run.bat</h3>
+<div class="code"><span class="lang">bat</span><button class="copy">복사</button><pre><code>@echo off
+cd /d %~dp0
+
+java ^
+ -Xms512m -Xmx512m ^
+ -XX:MaxDirectMemorySize=256m ^
+ -XX:+HeapDumpOnOutOfMemoryError ^
+ -XX:HeapDumpPath=.\log ^
+ -Dspring.profiles.active=h2 ^
+ -DH2_PORT=3000 ^
+ &quot;-DWRITEABLE_IP=127.0.0.1,10.166.134.238&quot; ^
+ -DPLC_IP=127.0.0.1 ^
+ -DPLC_PORT=5000 ^
+ -jar rest_middleware.jar
+
+pause</code></pre></div>
+<p>주의 사항</p>
+<ul><li>줄 연결은 <code>^</code> 를 사용하며, **<code>^</code> 뒤에 공백이 있으면 안 됩니다.** (<code>\</code> 는 bash 문법이라 동작하지 않음)</li><li><code>-D</code> 옵션은 반드시 <code>-jar</code> <strong>앞</strong>에 둡니다.</li><li><code>cd /d %~dp0</code> 는 bat 위치를 실행 경로로 고정합니다. plc.ini / DB / 로그가 모두 실행 경로 기준이므로 지우지 마세요.</li><li>쉼표가 들어가는 값(<code>WRITEABLE_IP</code>)은 따옴표로 감쌉니다.</li></ul>
+<h3 id="42-실행-옵션">4.2 실행 옵션</h3>
+<div class="tbl"><table><thead><tr><th>옵션</th><th>프로퍼티</th><th>기본값</th><th>설명</th></tr></thead><tbody><tr><td><code>-Dspring.profiles.active</code></td><td></td><td><code>h2</code></td><td>사용할 프로필 (<code>h2</code>, <code>dev</code>, <code>local</code>)</td></tr><tr><td><code>-DPLC_IP</code></td><td><code>plc.request.ip</code></td><td><code>127.0.0.1</code></td><td>PLC 게이트웨이 IP (직접 전달용)</td></tr><tr><td><code>-DPLC_PORT</code></td><td><code>plc.request.port</code></td><td><code>5000</code></td><td>PLC 게이트웨이 포트</td></tr><tr><td><code>-DWRITEABLE_IP</code></td><td><code>plc.write.accept.ip</code></td><td><code>127.0.0.1,...</code></td><td>WRITE 를 실제로 PLC 에 전달할 클라이언트 IP 목록 (쉼표 구분)</td></tr><tr><td><code>-DH2_PORT</code></td><td><code>sk.h2.console.port</code></td><td><code>3000</code></td><td>H2 웹 콘솔 포트 (h2 프로필)</td></tr><tr><td><code>-DSK_URL</code></td><td><code>sk.datasource.url</code></td><td><code>jdbc:h2:file:./core_h2;AUTO_SERVER=TRUE</code></td><td>DB 접속 URL</td></tr><tr><td><code>-DSK_H2_IMPORT_SQLITE</code></td><td><code>sk.h2.import-sqlite</code></td><td><code>core.db</code></td><td>H2 최초 생성 시 데이터를 복사할 SQLite 파일 (빈 값이면 복사 안 함)</td></tr></tbody></table></div>
+<blockquote>같은 PC 에서 <code>localhost</code> 로 접속하면 클라이언트 IP 가 <code>0:0:0:0:0:0:0:1</code> 로 들어올 수 있습니다.<br>로컬 테스트 시 <code>WRITEABLE_IP</code> 에 함께 넣거나 <code>127.0.0.1</code> 로 접속하세요.</blockquote>
+<h3 id="43-프로필">4.3 프로필</h3>
+<div class="tbl"><table><thead><tr><th>프로필</th><th>DB</th><th>비고</th></tr></thead><tbody><tr><td><code>h2</code> (기본)</td><td>H2 파일 DB <code>./core_h2</code></td><td>웹 콘솔 제공, 최초 1회 <code>core.db</code> 데이터 자동 복사</td></tr><tr><td><code>dev</code>, <code>local</code></td><td>SQLite <code>core.db</code></td><td></td></tr></tbody></table></div>
+<hr>
+<h2 id="5-plcini">5. plc.ini</h2>
+<p>PLC 별 섹션에 읽기 대상 영역(RANGE)을 정의합니다. 스케줄이 모든 RANGE 를 주기적으로 읽어 캐싱합니다.<br>UTF-8 로 저장하세요.</p>
+<div class="code"><span class="lang">ini</span><button class="copy">복사</button><pre><code>[PLC01]
+PLCTYPE=MITSUBISHI
+IP=192.168.0.121
+PORT=1025
+DESCRIPTION=barcode CTS
+TAG=CTS_BCD                 ; ← 요청의 PLCALIAS 로 사용
+PLCGROUP=BARCODE
+RANGE00=READ_FLAG,D510,1,0  ; RANGEALIAS,ADDRESS,LENGTH,POS
+RANGE01=DATA_BODY,D1000,33,0</code></pre></div>
+<div class="tbl"><table><thead><tr><th>항목</th><th>설명</th></tr></thead><tbody><tr><td><code>TAG</code></td><td>PLC 별칭. 요청 바디의 <code>PLCALIAS</code> 와 일치해야 합니다. <strong>TAG 가 없는 섹션은 무시됩니다.</strong></td></tr><tr><td><code>RANGEnn</code></td><td><code>RANGEALIAS,ADDRESS,LENGTH,POS</code> 순서. 번호순으로 요청합니다.</td></tr><tr><td><code>RANGEALIAS = READ_FLAG</code></td><td>변경 이력 큐(서브 캐싱) 대상 플래그</td></tr></tbody></table></div>
+<ul><li><code>;</code>, <code>#</code> 로 시작하는 줄과 값 뒤 <code> ;</code> 이후는 주석으로 처리됩니다.</li><li>수정 후에는 <strong>재기동</strong>해야 반영됩니다.</li></ul>
+<hr>
+<h2 id="6-db-설정-소켓스케줄">6. DB 설정 (소켓/스케줄)</h2>
+<div class="tbl"><table><thead><tr><th>테이블</th><th>주요 값</th><th>설명</th></tr></thead><tbody><tr><td><code>TB_SK_PKG_SK_MST</code></td><td><code>RES_SERVER</code>(SERVER/HTTP), <code>REQ_CLIENT</code>(CLIENT/HTTP)</td><td>소켓 그룹 정의</td></tr><tr><td><code>TB_SK_PKG_SK_DT</code></td><td><code>RES_SERVER 0.0.0.0:8123</code>, <code>REQ_CLIENT 127.0.0.1:5000</code></td><td>소켓 IP/포트</td></tr><tr><td><code>TB_SK_PKG_SCH</code></td><td><code>MSEC / 500 / schPlcRequest</code></td><td>PLC 읽기 스케줄 주기(ms)</td></tr><tr><td><code>TB_SK_PKG_SK_IN</code></td><td><code>RES_SERVER → requestClient</code>, <code>REQ_CLIENT → requestServerResponse</code></td><td>수신 메시지 → 처리 메서드 매핑</td></tr></tbody></table></div>
+<h3 id="h2-웹-콘솔-h2-프로필">H2 웹 콘솔 (h2 프로필)</h3>
+<ol><li>브라우저에서 <code>http://localhost:3000</code> (또는 <code>H2_PORT</code>) 접속</li><li>로그인 정보<ul><li>JDBC URL: <code>jdbc:h2:file:&lt;실행 경로&gt;/core_h2;AUTO_SERVER=TRUE</code></li></ul></li></ol>
+<p>예) <code>jdbc:h2:file:C:/app/core_h2;AUTO_SERVER=TRUE</code></p>
+<ul><li>User Name: <code>sa</code> / Password: (빈 값)</li><li><code>AUTO_SERVER=TRUE</code> 이므로 앱 실행 중에도 접속 가능합니다.</li></ul>
+<blockquote>콘솔은 localhost 에서만 접속됩니다. 포트가 사용 중이면 경고 로그만 남기고 앱은 정상 기동합니다.<br>DB 를 처음부터 다시 만들려면 앱 종료 후 <code>core_h2.mv.db</code> 를 삭제하고 재기동합니다. (이때 <code>core.db</code> 데이터가 다시 복사됨)</blockquote>
+<hr>
+<h2 id="7-api">7. API</h2>
+<p>모든 요청은 <code>RES_SERVER</code>(기본 <code>http://&lt;서버IP&gt;:8123</code>) 로 보냅니다. URI 경로는 구분하지 않으며 바디의 <code>COMMAND</code> 로 분기합니다.</p>
+<p>지원 Content-Type: <code>application/json</code>, <code>application/x-www-form-urlencoded</code> (GET 쿼리스트링도 파싱)</p>
+<h3 id="71-read">7.1 READ</h3>
+<div class="tbl"><table><thead><tr><th>파라미터</th><th>필수</th><th>설명</th></tr></thead><tbody><tr><td><code>COMMAND</code></td><td>O</td><td><code>READ</code></td></tr><tr><td><code>PLCALIAS</code></td><td>O</td><td>plc.ini 의 <code>TAG</code></td></tr><tr><td><code>RANGEALIAS</code></td><td>O</td><td>plc.ini RANGE 의 별칭</td></tr><tr><td><code>POS</code></td><td>O</td><td>plc.ini RANGE 의 POS 와 <strong>같은 문자열</strong></td></tr><tr><td><code>LENGTH</code></td><td>O</td><td>plc.ini RANGE 의 LENGTH 와 <strong>같은 문자열</strong></td></tr></tbody></table></div>
+<div class="code"><span class="lang">powershell</span><button class="copy">복사</button><pre><code>curl.exe -X POST http://localhost:8123/ -H &quot;Content-Type: application/x-www-form-urlencoded&quot; -d &quot;COMMAND=READ&amp;PLCALIAS=CTS_BCD&amp;RANGEALIAS=DATA_BODY&amp;POS=0&amp;LENGTH=33&quot;</code></pre></div>
+<p>응답 처리 방식</p>
+<div class="tbl"><table><thead><tr><th>조건</th><th>응답</th></tr></thead><tbody><tr><td>캐시 없음 (plc.ini 에 없는 영역, 값 불일치)</td><td>PLC 게이트웨이로 직접 요청한 결과</td></tr><tr><td>캐시 갱신 후 1000ms 이내</td><td>캐시 값</td></tr><tr><td>캐시 갱신 후 1000ms 초과</td><td>PLC 게이트웨이로 직접 요청한 결과</td></tr><tr><td><code>READ_FLAG</code> + WRITE 비허용 IP</td><td>1200ms 이내 변경 이력(큐)이 있으면 그 값, 없으면 캐시 값</td></tr></tbody></table></div>
+<blockquote>캐시 키는 <code>PLCALIAS + RANGEALIAS + POS + LENGTH</code> 입니다. 하나라도 plc.ini 와 다르면 캐시를 쓰지 못하고 매번 PLC 로 직접 요청합니다.<br>로그에 <code>direct send</code> 만 찍힌다면 요청 값을 확인하세요.</blockquote>
+<h3 id="72-write">7.2 WRITE</h3>
+<div class="code"><span class="lang">powershell</span><button class="copy">복사</button><pre><code>curl.exe -X POST http://localhost:8123/ -H &quot;Content-Type: application/x-www-form-urlencoded&quot; -d &quot;COMMAND=WRITE&amp;PLCALIAS=CTS_BCD&amp;RANGEALIAS=READ_FLAG&amp;POS=0&amp;LENGTH=1&amp;DATA=...&quot;</code></pre></div>
+<blockquote><code>COMMAND=WRITE</code> 외의 파라미터(<code>DATA</code> 등)는 PLC 게이트웨이 규격을 따릅니다. 중계 서버는 요청을 그대로 전달합니다.</blockquote>
+<div class="tbl"><table><thead><tr><th>클라이언트 IP</th><th>동작</th></tr></thead><tbody><tr><td><code>WRITEABLE_IP</code> 에 포함</td><td>PLC 게이트웨이로 그대로 전달, 결과 응답</td></tr><tr><td>그 외</td><td>PLC 로 보내지 않고 <code>200 [DONE]</code> 만 응답</td></tr></tbody></table></div>
+<h3 id="73-그-외-command">7.3 그 외 COMMAND</h3>
+<p><code>READ</code>/<code>WRITE</code> 가 아닌 요청(상태 조회 등)은 PLC 게이트웨이로 그대로 전달합니다.</p>
+<h3 id="74-오류">7.4 오류</h3>
+<p>처리 중 예외가 발생하면 <code>400</code> 과 예외 메시지를 응답합니다.</p>
+<hr>
+<h2 id="8-로그">8. 로그</h2>
+<div class="tbl"><table><thead><tr><th>파일</th><th>내용</th></tr></thead><tbody><tr><td><code>log/plc_test.log</code></td><td>시스템 로그 (요청/응답 상세, 캐시 처리 결과)</td></tr><tr><td><code>log/plc_test_packet.log</code></td><td>패킷 로그</td></tr><tr><td><code>log/old/</code></td><td>일자별 롤링 파일, 30일 보관</td></tr></tbody></table></div>
+<p>주요 로그 키워드</p>
+<div class="tbl"><table><thead><tr><th>키워드</th><th>의미</th></tr></thead><tbody><tr><td><code>logicRead caching send</code></td><td>캐시 값으로 응답</td></tr><tr><td><code>logicRead direct send</code></td><td>PLC 로 직접 요청</td></tr><tr><td><code>logicRead queue send</code></td><td>READ_FLAG 변경 이력으로 응답</td></tr><tr><td><code>subCaching flag changed</code></td><td>READ_FLAG 값 변경 감지</td></tr><tr><td><code>logicWrite accept direct send</code> / <code>virtual send</code></td><td>WRITE 허용 / 가상 응답</td></tr><tr><td><code>[H2] web console started</code></td><td>H2 콘솔 기동</td></tr></tbody></table></div>
+<hr>
+<h2 id="9-문제-해결">9. 문제 해결</h2>
+<div class="tbl"><table><thead><tr><th>증상</th><th>원인 / 조치</th></tr></thead><tbody><tr><td>기동 시 <code>INI 파일 없음</code></td><td>실행 경로에 <code>plc.ini</code> 가 없음. bat 의 <code>cd /d %~dp0</code> 확인</td></tr><tr><td>bat 실행 시 옵션이 명령으로 인식됨</td><td><code>^</code> 뒤 공백 제거</td></tr><tr><td>WRITE 가 항상 <code>[DONE]</code></td><td>클라이언트 IP 가 <code>WRITEABLE_IP</code> 에 없음 (로그의 <code>ip:</code> 확인, IPv6 <code>0:0:0:0:0:0:0:1</code> 주의)</td></tr><tr><td>READ 가 항상 <code>direct send</code></td><td>요청의 PLCALIAS/RANGEALIAS/POS/LENGTH 가 plc.ini 와 다름, 또는 스케줄 응답이 1초 이상 지연</td></tr><tr><td>H2 콘솔 접속 안 됨</td><td>포트 충돌(로그 <code>web console not started</code> 확인) → <code>-DH2_PORT</code> 변경</td></tr><tr><td>H2 콘솔에서 테이블이 안 보임</td><td>JDBC URL 의 경로가 실제 <code>core_h2.mv.db</code> 위치와 다름 (확장자 <code>.mv.db</code> 는 빼고 입력)</td></tr><tr><td>메모리 계속 증가 / OOM</td><td><code>log\*.hprof</code> 힙 덤프 분석, <code>jstat -gcutil &lt;PID&gt; 1000</code> 으로 GC 확인</td></tr></tbody></table></div>
+</main>
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = b.parentNode.querySelector('code').innerText;
+    var done = function () { b.textContent = '복사됨'; setTimeout(function () { b.textContent = '복사'; }, 1200); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done);
+    else { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+  });
+});
+var links = document.querySelectorAll('nav a');
+var heads = Array.prototype.map.call(links, function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+window.addEventListener('scroll', function () {
+  var idx = 0;
+  heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < 80) idx = i; });
+  links.forEach(function (a, i) { a.classList.toggle('on', i === idx); });
+});
+</script>
+</body>
+</html>

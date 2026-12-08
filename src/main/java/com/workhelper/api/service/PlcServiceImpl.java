@@ -33,7 +33,7 @@ public class PlcServiceImpl implements PlcService {
 
     Map<String, List<Map<String, String>>> alias;
     String plcIp;
-    String acceptIp;
+    Set<String> acceptIp;
     int plcPort;
 
     Map<String, CachingDto> cachingMap = new ConcurrentHashMap<>(); // 메인 캐싱
@@ -44,12 +44,16 @@ public class PlcServiceImpl implements PlcService {
     private final Map<String, byte[]> lastFlagData = new ConcurrentHashMap<>();
 
 
-    public PlcServiceImpl(@Value("${plc.request.ip}") String plcIp, @Value("${plc.request.port}") int plcPort
-            , @Value("${plc.write.accept.ip}") String acceptIp   ) throws IOException {
+    public PlcServiceImpl(
+            @Value("${plc.request.ip}") String plcIp
+            , @Value("${plc.request.port}") int plcPort
+            , @Value("${plc.write.accept.ip}") Set<String> acceptIp
+            ) throws IOException {
             this.plcIp = plcIp;
             this.plcPort = plcPort;
             this.acceptIp = acceptIp;
             alias = IniConfig.loadFromWorkDir("plc.ini").getRangesByGroup();
+            log.info("PlcServiceImpl acceptIp:{}",this.acceptIp);
             log.info("PlcServiceImpl ini = {}", alias);
     }
 
@@ -64,13 +68,15 @@ public class PlcServiceImpl implements PlcService {
 
             String plcAlias = bodys.getString("PLCALIAS");
             String rangeAlias = bodys.getString("RANGEALIAS");
-            String key = plcAlias + rangeAlias;
+            String pos = bodys.getString("POS");
+            String length = bodys.getString("LENGTH");
+            String key = plcAlias + rangeAlias +pos+length;
 
             // 동일한 요청한해 캐싱하여 최근값 보내기
             CachingDto rsltData = cachingMap.get(key);
 
             // 캐싱 대상 플래그를  다른 클라이언트로 재전달
-            if (QUE_FLAGS.contains(rangeAlias)  && !acceptIp.equals(ip) && rsltData != null) {
+            if (QUE_FLAGS.contains(rangeAlias)  && !acceptIp.contains(ip) && rsltData != null) {
                 byte[] data = null;
                 ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(rangeAlias);
                 if (queue != null) {
@@ -106,6 +112,7 @@ public class PlcServiceImpl implements PlcService {
                 }
 
             } else if (rsltData == null) {
+
                 // 캐싱 대상이 없을 경우 요청 전파
                 log.info("logicRead direct send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
                 res = RestUtils.send(request.getRequest(), plcIp, plcPort);
@@ -135,7 +142,7 @@ public class PlcServiceImpl implements PlcService {
         try {
             // 특정 ip 한해 요청 허용
             // 쓰기 요청을 했다는 것은 read 요청을 보낼거라는 것 이전 캐시 플래그 데이터를 다른 클라이언트로 뿌릴 예정
-            if (acceptIp.equals(ip)) {
+            if (acceptIp.contains(ip)) {
                 log.info("logicWrite accept direct send : plcalias:{},rangealias{}");
                 res = RestUtils.send(request.getRequest(), plcIp, plcPort);
             } else {
@@ -156,7 +163,8 @@ public class PlcServiceImpl implements PlcService {
         String plcAlias = alias[0];
         String rangeAlias = alias[1];
         String pos = alias[2];
-        String key = plcAlias + rangeAlias;
+        String length = alias[3];
+        String key = plcAlias + rangeAlias + pos+ length;
         // 메인 처리 전용 캐싱
         cachingMap.compute(key, (k, dto) -> {
             if (dto == null) {
@@ -173,15 +181,16 @@ public class PlcServiceImpl implements PlcService {
         String[] alias = request.getParameter().split("/");
         String plcAlias = alias[0];
         String rangeAlias = alias[1];
-        String key = plcAlias + rangeAlias;
+        String pos = alias[2];
+        String length = alias[3];
+        String key = plcAlias + rangeAlias+pos+length;
 
         if (!QUE_FLAGS.contains(rangeAlias)) {
             return;
         }
 
         byte[] incomingData = request.getTotalBytes();
-        ArrayBlockingQueue<CachingDto> queue =
-                pendingFlags.computeIfAbsent(rangeAlias, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
+        ArrayBlockingQueue<CachingDto> queue = pendingFlags.computeIfAbsent(rangeAlias, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
 
         synchronized (queue) {
             // 직전에 넣은 데이터와 같으면 저장하지 않음
@@ -226,6 +235,7 @@ public class PlcServiceImpl implements PlcService {
                     SendHelper.sendLoopSkWithMsgId("REQ_CLIENT", "REQ_CLIENT", "PLC_RQUEST", send);
                 }
             }
+
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
