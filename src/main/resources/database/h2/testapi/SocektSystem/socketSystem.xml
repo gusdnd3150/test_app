@@ -116,6 +116,12 @@
         <result property="bzMethod"	 column="BZ_METHOD"/>
     </resultMap>
 
+    <resultMap type="com.workhelper.api.socket.vo.SysConfVo" id="confMap">
+        <result property="confCd"   column="CONF_CD"/>
+        <result property="confVal"      column="CONF_VAL"/>
+        <result property="confDesc"      column="CONF_DESC"/>
+    </resultMap>
+
 	<select id="selectSocket" resultMap="socketLoopMap" parameterType="string">
         SELECT
             A.PKG_ID
@@ -345,5 +351,12 @@
         AND PKG_ID = #{PKG_ID}
 	</select>
 
+    <select id="selectConf" resultMap="confMap">
+       SELECT
+            CONF_CD
+            ,CONF_VAL
+            ,CONF_DESC
+       FROM TB_ST_CONF
+	</select>
 
 </mapper>

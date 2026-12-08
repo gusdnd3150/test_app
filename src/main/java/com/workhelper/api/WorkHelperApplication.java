@@ -16,13 +16,8 @@ public class WorkHelperApplication /*extends SpringBootServletInitializer*/  {
     static Logger logger = LoggerFactory.getLogger(WorkHelperApplication.class);
 
 	public static void main(String[] args) {
-		int coreCount = Runtime.getRuntime().availableProcessors();
-
-		logger.info("WorkHelperApplication [coreCount] :: {}", Optional.of(coreCount));
-
 		SpringApplication app = new SpringApplication(WorkHelperApplication.class);
         app.setWebApplicationType(WebApplicationType.NONE);
         app.run(args);
-
 	}
 }

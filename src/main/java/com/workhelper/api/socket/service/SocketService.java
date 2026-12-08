@@ -16,4 +16,5 @@ public interface SocketService {
     public List<ScheduleVo> selectScheduleList(String dto);
     public List<SocketPlcAddrVo> selectPlcAddr(String pkgId);
     public List<SocketMsgBodyVo> selectMsgBodyList(String dto);
+    public List<SysConfVo> selectConfList();
 }

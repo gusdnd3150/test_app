@@ -52,6 +52,10 @@ public class SocketSystemDao {
         return sqlSession.selectList("socketSystem.selectScheduleAdminList", pkgId);
     }
 
+    public List<SysConfVo> selectConf(){
+        return sqlSession.selectList("socketSystem.selectConf");
+    }
+
     public int insertSchedule(ScheduleVo dto) {
         return sqlSession.insert("socketSystem.insertSchedule", dto);
     }

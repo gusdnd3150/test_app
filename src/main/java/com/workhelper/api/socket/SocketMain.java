@@ -9,10 +9,7 @@ import com.workhelper.api.socket.protocol.common.ChannelTraffic;
 import com.workhelper.api.socket.protocol.common.ScheduleRunner;
 import com.workhelper.api.socket.service.SocketService;
 import com.workhelper.api.socket.service.SocketSystemService;
-import com.workhelper.api.socket.vo.ScheduleVo;
-import com.workhelper.api.socket.vo.SocketLoopVo;
-import com.workhelper.api.socket.vo.SocketMsgBodyVo;
-import com.workhelper.api.socket.vo.SocketPlcAddrVo;
+import com.workhelper.api.socket.vo.*;
 import io.netty.channel.Channel;
 import io.netty.channel.pool.FixedChannelPool;
 import org.slf4j.Logger;
@@ -40,6 +37,7 @@ public class SocketMain {
     public static final List<ScheduleVo> scheduleList = new ArrayList<>();
     public static final List<SocketMsgBodyVo> messeageList = new CopyOnWriteArrayList<>();
     public static final Map<String, FixedChannelPool> httpPoolMap = new ConcurrentHashMap<>(); // HTTP client 전용 pool
+    public static List<SysConfVo> confList = new ArrayList<>();
 
     static Logger logger = LoggerFactory.getLogger(SocketMain.class);
 
@@ -49,6 +47,7 @@ public class SocketMain {
     public SocketMain(SocketServiceFactory socketFactory, @Value("${pkg.id}") String pkgId){
         this.socketService = socketFactory.get("customSocketService");
         this.pkgId= pkgId;
+        initConf();
         initMessage();
 		loadInitSocket();
 		loadSchedule();
@@ -61,6 +60,11 @@ public class SocketMain {
             initMessage();
             loadEventSocket(pkgid);
         }
+    }
+
+    public void initConf() {
+        confList = socketService.selectConfList();
+        logger.info("confList  ::  size ={}", confList.size());
     }
 
     public void initMessage() {

@@ -6,6 +6,7 @@ import com.workhelper.api.socket.vo.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
 
 @Service("socketServiceImpl")
@@ -63,5 +64,10 @@ public class SocketServiceImpl implements SocketService {
              body.setMsgDt(socketSystemDao.selectMsgBodyDtList(body.getMsgId()));
         }
         return msgList;
+    }
+
+    @Override
+    public List<SysConfVo> selectConfList() {
+        return socketSystemDao.selectConf();
     }
 }

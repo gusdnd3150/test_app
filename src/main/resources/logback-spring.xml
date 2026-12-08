@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration scan="true" scanPeriod="30 seconds">
 
-    <property name="LOG_HOME" value="${WORKHELPER_LOG_HOME:-D:/logs/app}" />
+    <property name="LOG_HOME" value="./log" />
     <property name="LOG_OLD" value="${LOG_HOME}/old" />
     <property name="LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger - %msg%n"/>
     <!--<property name="PACKET_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS}/%thread/%X{LOOP_GRP}/%X{SK_ID}/%X{IO}/%X{MID}/%X{TOTAL_STR}/%X{TOTAL}/%msg%n" />-->

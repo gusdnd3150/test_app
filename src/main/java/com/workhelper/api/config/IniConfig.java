@@ -18,34 +18,24 @@ public class IniConfig {
     // 섹션 -> (키 -> 값), 파일에 적힌 순서 유지
     private final Map<String, Map<String, String>> data = new LinkedHashMap<>();
     private static final Pattern RANGE_KEY = Pattern.compile("RANGE\\d+");
-    private static final String[] RANGE_FIELDS = {"RANGEALIAS", "ADDRESS", "LENGTH", "POS", "FORMAT"};
+    private static final String[] RANGE_FIELDS = {"RANGEALIAS", "ADDRESS", "LENGTH", "POS"};
 
     /**
-     * jar 실행 경로의 plc.ini 로드
+     * 실행 경로(작업 디렉터리, user.dir) 기준으로 ini 파일 로드
      */
-    public static IniConfig loadFromJarDir(String fileName) throws IOException {
-        Path iniPath = getJarDir().resolve(fileName);
+    public static IniConfig loadFromWorkDir(String fileName) throws IOException {
+        Path iniPath = getWorkDir().resolve(fileName);
         if (!Files.exists(iniPath)) {
             throw new FileNotFoundException("INI 파일 없음: " + iniPath.toAbsolutePath());
         }
         return load(iniPath, StandardCharsets.UTF_8); // 메모장 ANSI 저장이면 Charset.forName("MS949")
     }
 
-
     /**
-     * 실행 중인 jar가 있는 폴더 (IDE 실행 시에는 classes 폴더 → 작업 디렉터리로 대체)
+     * 실행 경로 (java 명령을 실행한 위치)
      */
-    public static <URISyntaxException> Path getJarDir() {
-        try {
-            Path location = Paths.get(IniConfig.class.getProtectionDomain()
-                    .getCodeSource().getLocation().toURI());
-            if (Files.isRegularFile(location)) {           // xxx.jar 로 실행된 경우
-                return location.getParent();
-            }
-        } catch (Exception e) {
-            log.error("getJarDir exception :: {}",e);
-        }
-        return Paths.get(System.getProperty("user.dir")); // IDE 등에서 실행된 경우
+    public static Path getWorkDir() {
+        return Paths.get(System.getProperty("user.dir"));
     }
 
     public static IniConfig load(Path path, Charset charset) throws IOException {

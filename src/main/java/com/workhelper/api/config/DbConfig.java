@@ -57,10 +57,6 @@ public class DbConfig {
     
     @Value("${project.name}")
     private String projectName;
-
-    @Value("${db.connection.mode}") // jpa,normal ,defualt:normal
-    private String dbConnectionMode;
-
     @Value("${spring.datasource.driverClassName}") // jpa,normal ,defualt:normal
     private String driverClassName;
     @Value("${spring.datasource.url}") // jpa,normal ,defualt:normal

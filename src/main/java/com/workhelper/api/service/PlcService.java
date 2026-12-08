@@ -10,6 +10,5 @@ public interface PlcService {
     public FullHttpResponse logicWrite(ReciveHttpDto dto);
     public void mainCaching(ResponseHttpDto dto);
     public void subCaching(ResponseHttpDto dto);
-
     public void scheduleRequest();
 }
