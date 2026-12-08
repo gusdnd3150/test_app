@@ -21,9 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.InetSocketAddress;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -40,13 +38,18 @@ public class PlcServiceImpl implements PlcService {
     Map<String, CachingDto> cachingMap = new ConcurrentHashMap<>(); // 메인 캐싱
     private static final int MAX_PENDING_FLAGS = 3;
     private final Map<String, ArrayBlockingQueue<CachingDto>> pendingFlags = new ConcurrentHashMap<>();// 서브 캐싱
-    String[] queFlag = {"READ_FLAG"};
+
+    // String[] queFlag = {"READ_FLAG"};
+    private static final Set<String> QUE_FLAGS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("READ_FLAG")));
+    // 서브 캐시 변경 감지용: key(plcAlias+rangeAlias)별로 마지막에 큐에 넣은 데이터
+    private final Map<String, byte[]> lastFlagData = new ConcurrentHashMap<>();
+
 
     public PlcServiceImpl(
-            @Value("${plc.request.ip}")String plcIp
-            , @Value("${plc.request.port}")int plcPort
-            , @Value("${plc.write.accept.ip}")String acceptIp
-    ){
+            @Value("${plc.request.ip}") String plcIp
+            , @Value("${plc.request.port}") int plcPort
+            , @Value("${plc.write.accept.ip}") String acceptIp
+    ) {
         try {
             this.plcIp = plcIp;
             this.plcPort = plcPort;
@@ -57,7 +60,6 @@ public class PlcServiceImpl implements PlcService {
             log.info("TestController init ini file data exception::{}", e);
         }
     }
-
 
 
     @Override
@@ -77,50 +79,84 @@ public class PlcServiceImpl implements PlcService {
             CachingDto rsltData = cachingMap.get(key);
 
             // 캐싱 대상 플래그를  다른 클라이언트로 재전달
-            if (Arrays.asList(queFlag).contains(rangeAlias) && !acceptIp.equals(ip) && rsltData != null) {
+            if (QUE_FLAGS.contains(rangeAlias)  && !acceptIp.equals(ip) && rsltData != null) {
+//                ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(rangeAlias);
+//                if (queue != null) {
+//                    boolean sendYn = false;
+//                    synchronized (queue) {
+//                        CachingDto dto;
+//                        while ((dto = queue.poll()) != null) {
+//                            // 하나씩 처리
+//                            Snapshot snap = dto.snapshot();
+//                            byte[] data = snap.getData();
+//
+//                            if (currentMs - snap.getUpdDt() < 800) {
+//                                res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data));
+//                                log.info("logicRead queue send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
+//                                sendYn = true;
+//                                break;
+//                            }
+//                        }
+//                    }
+//
+//                    if (!sendYn) {
+//                        Snapshot originSnap = rsltData.snapshot();
+//                        byte[] data2 = originSnap.getData();
+//                        log.info("logicRead caching send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
+//                        res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data2));
+//                    }
+//                } else {
+//                    Snapshot originSnap = rsltData.snapshot();
+//                    byte[] data2 = originSnap.getData();
+//                    log.info("logicRead caching send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
+//                    res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data2));
+//                }
+
+                byte[] data = null;
                 ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(rangeAlias);
+
                 if (queue != null) {
-                    boolean sendYn = false;
                     synchronized (queue) {
                         CachingDto dto;
                         while ((dto = queue.poll()) != null) {
-                            // 하나씩 처리
                             Snapshot snap = dto.snapshot();
-                            byte[] data = snap.getData();
-
-                            if (currentMs - snap.getUpdDt() < 800) {
-                                res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data));
-                                log.info("logicRead queue send : plcalias:{},rangealias{}",plcAlias,rangeAlias);
-                                sendYn = true;
+                            if (currentMs - snap.getUpdDt() < 1200) {   // 800ms 넘은 변경은 버림
+                                data = snap.getData();
+                                log.info("logicRead queue send : plcalias:{}, rangealias:{}", plcAlias, rangeAlias);
                                 break;
                             }
                         }
                     }
-
-                    if (!sendYn) {
-                        Snapshot originSnap = rsltData.snapshot();
-                        byte[] data2 = originSnap.getData();
-                        log.info("logicRead caching send : plcalias:{},rangealias{}",plcAlias,rangeAlias);
-                        res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data2));
-                    }
-                } else {
-                    Snapshot originSnap = rsltData.snapshot();
-                    byte[] data2 = originSnap.getData();
-                    log.info("logicRead caching send : plcalias:{},rangealias{}",plcAlias,rangeAlias);
-                    res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data2));
                 }
-
+                // 변경 건이 없으면 메인 캐싱 데이터 전송
+                if (data == null) {
+                    data = rsltData.snapshot().getData();
+                    log.info("logicRead caching send : plcalias:{}, rangealias:{}", plcAlias, rangeAlias);
+                }
+                res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK,Unpooled.wrappedBuffer(data));
+            } else if (rsltData != null) {
+                byte[] data = rsltData.snapshot().getData();
+                long updDt = rsltData.snapshot().getUpdDt();
+                long diff = currentMs - updDt;
+                if (diff > 1000) {
+                    // 캐싱해둔 데이터 보다 요청이 빠르게들어온 경우
+                    log.info("logicRead  direct send : diff:{},plcalias:{},rangealias{}", diff, plcAlias, rangeAlias);
+                    res = RestUtils.send(request.getRequest(), plcIp, plcPort);
+                } else {
+                    log.info("logicRead  caching send : diff:{},plcalias:{},rangealias{}", diff, plcAlias, rangeAlias);
+                    res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data));
+                }
 
             } else if (rsltData == null) {
                 // 캐싱 대상이 없을 경우 요청 전파
-                log.info("logicRead direct send : plcalias:{},rangealias{}",plcAlias,rangeAlias);
+                log.info("logicRead direct send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
                 res = RestUtils.send(request.getRequest(), plcIp, plcPort);
 
             } else {
                 Snapshot snh = rsltData.snapshot();
                 byte[] data = snh.getData();
                 long msSec = snh.getUpdDt();
-                log.info("logicRead caching send : plcalias:{},rangealias{}",plcAlias,rangeAlias);
+                log.info("logicRead caching send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
                 res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data));
             }
 
@@ -173,25 +209,55 @@ public class PlcServiceImpl implements PlcService {
         });
     }
 
+    //    @Override
+//    public void subCaching(ResponseHttpDto request) {
+//        String params = request.getParameter();
+//        String[] alias = params.split("/");
+//        String plcAlias = alias[0];
+//        String rangeAlias = alias[1];
+//        String pos = alias[2];
+//        String key = plcAlias + rangeAlias;
+//
+//        // 서브 처리 전용 큐
+//        if (Arrays.asList(queFlag).contains(rangeAlias)) {
+//            ArrayBlockingQueue<CachingDto> queue = pendingFlags.computeIfAbsent(rangeAlias, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
+//            CachingDto incoming = new CachingDto(request.getTotalBytes());
+//            synchronized (queue) {
+//                if (!queue.offer(incoming)) {
+//                    queue.poll();          // 가득 차면 가장 오래된 한 건 제거
+//                    queue.offer(incoming);
+//                }
+//            }
+//        }
+//    }
     @Override
     public void subCaching(ResponseHttpDto request) {
-        String params = request.getParameter();
-        String[] alias = params.split("/");
+        String[] alias = request.getParameter().split("/");
         String plcAlias = alias[0];
         String rangeAlias = alias[1];
-        String pos = alias[2];
         String key = plcAlias + rangeAlias;
 
-        // 서브 처리 전용 큐
-        if (Arrays.asList(queFlag).contains(rangeAlias)) {
-            ArrayBlockingQueue<CachingDto> queue = pendingFlags.computeIfAbsent(rangeAlias, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
-            CachingDto incoming = new CachingDto(request.getTotalBytes());
-            synchronized (queue) {
-                if (!queue.offer(incoming)) {
-                    queue.poll();          // 가득 차면 가장 오래된 한 건 제거
-                    queue.offer(incoming);
-                }
+        if (!QUE_FLAGS.contains(rangeAlias)) {
+            return;
+        }
+
+        byte[] incomingData = request.getTotalBytes();
+        ArrayBlockingQueue<CachingDto> queue =
+                pendingFlags.computeIfAbsent(rangeAlias, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
+
+        synchronized (queue) {
+            // 직전에 넣은 데이터와 같으면 저장하지 않음
+            if (Arrays.equals(lastFlagData.get(key), incomingData)) {
+                return;
             }
+            lastFlagData.put(key, incomingData.clone());
+
+            CachingDto incoming = new CachingDto(incomingData);
+            if (!queue.offer(incoming)) {
+                queue.poll();          // 가득 차면 가장 오래된 변경 1건 제거
+                queue.offer(incoming);
+            }
+            log.info("subCaching flag changed : plcalias:{}, rangealias:{}", plcAlias, rangeAlias);
         }
     }
 
