@@ -12,8 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class HttpPoolLease {
 
     private static final Logger logger = LoggerFactory.getLogger(HttpPoolLease.class);
-    private static final AttributeKey<HttpPoolLease> CURRENT =
-            AttributeKey.valueOf(HttpPoolLease.class, "current");
+    private static final AttributeKey<HttpPoolLease> CURRENT =AttributeKey.valueOf(HttpPoolLease.class, "current");
 
     private final Channel channel;
     private final FixedChannelPool pool;

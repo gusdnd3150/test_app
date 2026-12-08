@@ -91,7 +91,7 @@ public class SocketLoopVo {
             String connectTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
             ch.attr(ChannelKeys.ACTIVE_TIME).set(connectTime);
             channelGroup.add(ch);
-            logger.info("setChildChannel  :: LOOP_GRP={} total connection size={}",this.loopGrp,this.channelGroup.size());
+            //logger.info("setChildChannel  :: LOOP_GRP={} total connection size={}",this.loopGrp,this.channelGroup.size());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

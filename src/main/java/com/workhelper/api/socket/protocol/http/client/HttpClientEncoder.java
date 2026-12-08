@@ -58,17 +58,9 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
 
             list.add(request);
 
-            if ("Y".equals(this.loop.getLogYn())) {
-                String body = request.content().toString(StandardCharsets.UTF_8);
-                String logs = SocketUtility.formatMessage("HTTP REQUEST [METHOD={0}, URI={1}, HEADERS={2}, BODY={3}]",request.method(),request.uri(),request.headers(),body);
-                logger.info("encode {}:{} parameter={}, msgId={} target={}:{}",
-                        loop.getLoopGrp(), skId, sendDtoDto.getParameter(), sendDtoDto.getMsgId(), remote.getHostString(), remote.getPort());
-                SocketUtility.logPacket(loop.getLoopGrp(), skId, sendDtoDto.getMsgId(), "OUT", logs);
-            }
-
         } catch (Exception e) {
             ch.close();
-            logger.error("encode exception :: {}",e);
+            logger.error("HttpClientEncoder encode exception :: sendDtoDto:{},{}",sendDtoDto,e);
         }
     }
 
@@ -87,7 +79,6 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
      * POST multipart   → 나머지 data 키는 텍스트 필드, FILE:* 키는 파일 파트로 전송 -- 준비중
      */
     public FullHttpRequest sendHttpRequest(Channel channel, RequestHttpDto sendDto) throws Exception {
-        //String contentType = sendDto.getContentType().toLowerCase();
         ContentTypes type = sendDto.getContentTy();
 
         SocketMsgBodyVo body = SocketUtility.getMessageInfo("MSG_ID",sendDto.getMsgId());
@@ -104,7 +95,6 @@ public class HttpClientEncoder extends MessageToMessageEncoder<RequestHttpDto> {
         FullHttpRequest request = null;
         switch (type){
             case FORM:
-                //request = sendGet( host, basePath, sendDto);
                 request = sendForm( host, basePath, method, sendDto);
                 break;
             case APPLICATION_JSON:

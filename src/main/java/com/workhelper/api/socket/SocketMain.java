@@ -7,6 +7,8 @@ import com.workhelper.api.socket.protocol.actions.ActionRegistry;
 import com.workhelper.api.socket.protocol.actions.BzVarTarget;
 import com.workhelper.api.socket.protocol.common.ChannelTraffic;
 import com.workhelper.api.socket.protocol.common.ScheduleRunner;
+import com.workhelper.api.socket.service.SocketService;
+import com.workhelper.api.socket.service.SocketSystemService;
 import com.workhelper.api.socket.vo.ScheduleVo;
 import com.workhelper.api.socket.vo.SocketLoopVo;
 import com.workhelper.api.socket.vo.SocketMsgBodyVo;
@@ -20,7 +22,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -42,44 +43,17 @@ public class SocketMain {
 
     static Logger logger = LoggerFactory.getLogger(SocketMain.class);
 
-    // 비즈니스 전용 시스템 변수
-    @BzVarTarget("공정리스트")
-    public List<SMap<String,Object>> procList = new ArrayList<>();
-
-    @BzVarTarget("공구리스트")
-    public List<SMap<String,Object>> toolList = new ArrayList<>();
-
-    @BzVarTarget("라인가동 상태")
-    public int line= 1;
-    //==================
-//
-//    {
-//        SMap<String,Object> proc = new SMap<>();
-//        proc.put("procId", "1");
-//        proc.put("procNm", "test");
-//        proc.put("procDesc", "test");
-//        proc.put("procType", "1");
-//        proc.put("procStatus", "1");
-//        proc.put("procUseYn", "Y");
-//        proc.put("procCreateDt", "2021-01-01 00:00:00");
-//        proc.put("procUpdateDt", "2021-01-01 00:00:00");
-//        procList.add(proc);
-//
-//    }
-
-    @Value("${pkg.id}")
 	String  pkgId;
+    SocketService socketService;
 
-    @Autowired
-    SocketSystemService socketSystemService;
-
-    // Spring 컨텍스트 완전 초기화 후 ActionRegistry 생성 → AOP 프록시 보장
-//    @EventListener(ContextRefreshedEvent.class)
-//    public void onContextRefreshed() {
-//        if (actionRegistry == null) {
-//            actionRegistry = new ActionRegistry();
-//        }
-//    }
+    public SocketMain(SocketServiceFactory socketFactory, @Value("${pkg.id}") String pkgId){
+        this.socketService = socketFactory.get("customSocketService");
+        this.pkgId= pkgId;
+        initMessage();
+		loadInitSocket();
+		loadSchedule();
+		startLoopGrpSockect();
+    }
 
     public void initData(String pkgid) {
         if (!isRunSocket) {
@@ -90,13 +64,13 @@ public class SocketMain {
     }
 
     public void initMessage() {
-        replaceMessage(socketSystemService.selectMsgBodyList(pkgId));
+        replaceMessage(socketService.selectMsgBodyList(pkgId));
         replacePlcAddr(pkgId);
         logger.info("initMessage  ::  size ={}", messeageList.size());
     }
 
     public void loadEventSocket(String pkgid) {
-        List<SocketLoopVo> initSocket = socketSystemService.selectSocket(pkgid);
+        List<SocketLoopVo> initSocket = socketService.selectSocket(pkgid);
         for (SocketLoopVo socket : initSocket) {
             socketQueue.add(socket);
         }
@@ -104,7 +78,7 @@ public class SocketMain {
     }
 
     public void loadInitSocket() {
-        List<SocketLoopVo> initSocket = socketSystemService.selectInitSocket(pkgId);
+        List<SocketLoopVo> initSocket = socketService.selectInitSocket(pkgId);
         for (SocketLoopVo socket : initSocket) {
             socketQueue.add(socket);
         }
@@ -113,7 +87,7 @@ public class SocketMain {
 
     public void loadSchedule() {
         scheduleList.clear();
-        scheduleList.addAll(socketSystemService.selectScheduleList(pkgId));
+        scheduleList.addAll(socketService.selectScheduleList(pkgId));
         logger.info("init Schedule  :: size ={}", scheduleList.size());
     }
 
@@ -123,7 +97,7 @@ public class SocketMain {
     }
 
     public void replacePlcAddr(String pkgId) {
-        List<SocketPlcAddrVo> list = socketSystemService.selectPlcAddr(pkgId);
+        List<SocketPlcAddrVo> list = socketService.selectPlcAddr(pkgId);
         Map<String, CopyOnWriteArrayList<SocketPlcAddrVo>> bySkId = list.stream()
                 .collect(Collectors.groupingBy(SocketPlcAddrVo::getSkId,
                         Collectors.toCollection(CopyOnWriteArrayList::new)));

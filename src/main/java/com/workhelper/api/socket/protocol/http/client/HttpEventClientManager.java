@@ -193,7 +193,7 @@ public class HttpEventClientManager implements ProtocolIf {
     public void sendRequest(String skId, SendDto sendDto) {
         FixedChannelPool pool = SocketMain.httpPoolMap.get(skId);
         if (pool == null) {
-            logger.warn(" {} HTTP POOL not found", skId);
+            logger.warn("sendRequest  skId:{} HTTP POOL not found", skId);
             return;
         }
         pool.acquire().addListener(future -> {
@@ -203,7 +203,6 @@ public class HttpEventClientManager implements ProtocolIf {
             }
             Channel channel = (Channel) future.getNow();
             HttpPoolLease lease = HttpPoolLease.acquired(channel, pool);
-            // The channel may have closed before the acquire listener ran.
             if (!channel.isActive()) {
                 lease.closeAndRelease();
                 return;
@@ -216,7 +215,7 @@ public class HttpEventClientManager implements ProtocolIf {
                     }
                 });
             } catch (Exception e) {
-                logger.error("HTTP request send exception :: skId={} channel={}, exception:{}",skId,channel,e);
+                logger.error("sendRequest HTTP request send exception :: skId={} channel={}, exception:{}",skId,channel,e);
                 lease.closeAndRelease();
             }
         });

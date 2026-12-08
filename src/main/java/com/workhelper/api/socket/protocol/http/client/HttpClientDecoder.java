@@ -57,8 +57,7 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
 
             SocketMsgBodyVo bodyInfo = SocketUtility.getMessageInfo("MSG_ID", msgId);
             if (bodyInfo == null) {
-                logger.info("LOOP_GRP:{}, decode msgId:{} are not found",this.loop.getLoopGrp(), msgId);
-                throw new Exception("msgId:" + msgId + " are not found");
+                throw new Exception("HttpClientDecoder msgId:" + msgId + " are not found");
             }
 
             // charset 제거 (ex. application/json;charset=UTF-8)
@@ -67,7 +66,6 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
              if (idx >= 0) {
                  contentType = contentType.substring(0, idx).trim();
              }
-           //  logger.info("decode [alias] :: tt={}",contentType);
              ContentTypes type = ContentTypes.fromValue(contentType);
 
             int statusCode= response.status().code();
@@ -95,16 +93,9 @@ public class HttpClientDecoder extends MessageToMessageDecoder<FullHttpResponse>
             }
             parseResponseData(bytes,type, reciveDto);
 
-            if ("Y".equals(this.loop.getLogYn())) {
-                String logs = SocketUtility.formatMessage("HTTP RESPONSE [ URL={0} , CONTENT_TYPE={1}, STATUS={2}, HEADERS={3}, TOTALBYTES={4}]",
-                        bodyInfo.getMsgKeyVal(),type,statusCode,response.headers(),new String(bytes));
-                logger.info("decode data:{}",logs);
-                SocketUtility.logPacket(loop.getLoopGrp(), skId, msgId, " IN", logs);
-            }
-
             list.add(reciveDto);
         } catch (Exception e) {
-            logger.info("decode exception :: {}", e);
+            logger.error("HttpClientDecoder decode exception :: response:{}, {}",response, e);
         }finally {
             HttpPoolLease.releaseOnce(ctx.channel());
         }

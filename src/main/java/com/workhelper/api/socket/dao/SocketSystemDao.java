@@ -1,4 +1,4 @@
-package com.workhelper.api.socket;
+package com.workhelper.api.socket.dao;
 
 import com.workhelper.api.socket.vo.*;
 import org.apache.ibatis.session.SqlSession;

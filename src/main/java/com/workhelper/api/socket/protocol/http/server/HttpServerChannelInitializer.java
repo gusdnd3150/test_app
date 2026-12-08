@@ -28,7 +28,6 @@ public class HttpServerChannelInitializer extends ChannelInitializer<SocketChann
 
         pipeline.addLast(new HttpServerCodec());
         pipeline.addLast(new HttpObjectAggregator(loop.getMaxLeng()));
-
         pipeline.addLast(new HttpServerDecoder(loop));
         pipeline.addLast(new IdleStateHandler(0,0,5, TimeUnit.SECONDS));
         pipeline.addLast(new HttpServerHandler(loop));

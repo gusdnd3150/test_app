@@ -45,11 +45,9 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
             reciveDto.setChannel(ctx.channel());
             if(reciveDto.getBzMethod() == null || reciveDto.getBzMethod().isEmpty()){
                 InetSocketAddress host = (InetSocketAddress) ctx.channel().remoteAddress();
-                logger.info("channelRead [BZ_METHOD_MISSING] :: LOOP_GRP={}, IP={}, PORT={}, reciveDto={}",loop.getLoopGrp(),host.getAddress().getHostAddress(),host.getPort(),reciveDto);
-                throw new Exception("BZ_METHOD_MISSING");
+                throw new Exception("BusinessHttpSvHandler BZ_METHOD_MISSING");
             }
 
-            logger.info("BusinessHttpHandler channelRead run action info :: LOOP_GRP={}, BZ_METHOD ={}",loop.getLoopGrp(),reciveDto.getBzMethod());
             Object rslt = SocketMain.actionRegistry.runAction(reciveDto.getBzMethod(), reciveDto);
 
             if(rslt == null){ // 의도적으로 null 반환시
@@ -81,9 +79,9 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
                         int queueSize = ((SingleThreadEventExecutor) executor).pendingTasks();
                         if (queueSize > 50) {
                             // 과부하, 병목 대응
-                            logger.info("LOOP_GRP:{} workThread too much pool size!!!! = {}",loop.getLoopGrp(),queueSize);
+                            //logger.info("LOOP_GRP:{} workThread too much pool size!!!! = {}",loop.getLoopGrp(),queueSize);
                         }
-                        logger.info("LOOP_GRP:{} workThread pool size = {}",loop.getLoopGrp(),queueSize);
+                        //logger.info("LOOP_GRP:{} workThread pool size = {}",loop.getLoopGrp(),queueSize);
                     }
                     counter.set(0);
                 }
@@ -104,11 +102,9 @@ public class BusinessHttpSvHandler extends ChannelInboundHandlerAdapter {
     }
 
     public void sendResponse(String message, Channel ch, HttpResponseStatus stat, boolean keepAlive){
-        logger.info("sendResponse LOOP_GRP:{} responseStr={}",this.loop.getLoopGrp(),message);
         FullHttpResponse response = new DefaultFullHttpResponse(  HttpVersion.HTTP_1_1, stat, Unpooled.copiedBuffer(message, CharsetUtil.UTF_8) );
         response.headers().set(HttpHeaderNames.CONTENT_TYPE, "application/json; charset=UTF-8");
         response.headers().setInt(HttpHeaderNames.CONTENT_LENGTH, response.content().readableBytes());
-
         if (keepAlive) {
             HttpUtil.setKeepAlive(response, true);
 //            ch.writeAndFlush(response);

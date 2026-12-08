@@ -5,10 +5,10 @@ import lombok.Getter;
 @Getter
 public class Snapshot {
 
-    private final String data;
+    private final byte[] data;
     private final long updDt;
 
-    Snapshot(String data, long updDt) {
+    Snapshot(byte[] data, long updDt) {
         this.data = data;
         this.updDt = updDt;
     }

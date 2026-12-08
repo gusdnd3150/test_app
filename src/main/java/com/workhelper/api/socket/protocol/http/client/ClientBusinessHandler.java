@@ -64,7 +64,7 @@ public class ClientBusinessHandler extends ChannelInboundHandlerAdapter {
                 }
             }
         } catch (Exception e) {
-            logger.error("channelRead exceptopn :: LOOP_GRP={} reciveDto={}",socketDto.getLoopGrp(),reciveDto,e);
+            logger.error("ClientBusinessHandler channelRead exception :: LOOP_GRP={} reciveDto={},{}",socketDto.getLoopGrp(),reciveDto,e);
         }finally {
             FullHttpResponse copyResponse = reciveDto.getResponse();
             if (copyResponse != null) {

@@ -55,7 +55,6 @@ public static byte[] addExtraBytes(byte[] data, byte[] extra) {
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
         Channel ch = ctx.channel();
-        logger.info("exceptionCaught :: LOOP_GRP={} exception={},{}",this.loop.getLoopGrp(),ch,cause);
         HttpPoolLease.closeAndRelease(ch);
     }
 

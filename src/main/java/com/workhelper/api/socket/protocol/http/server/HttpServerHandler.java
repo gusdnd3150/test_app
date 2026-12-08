@@ -52,8 +52,6 @@ public class HttpServerHandler extends ChannelInboundHandlerAdapter {
     @Override
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
         Channel ch = ctx.channel();
-        SocketUtility.logConnChannel(loop.getLoopGrp(),ch.attr(ChannelKeys.SK_ID).get(),"CLOSE",ch);
-        logger.info("channelInactive :: {}:{}:{}", loop.getLoopGrp(), ch.attr(ChannelKeys.SK_ID).get(), ch.remoteAddress());
         removeChannel(ch);
     }
 
@@ -95,7 +93,7 @@ public class HttpServerHandler extends ChannelInboundHandlerAdapter {
             if(ch.attr(ChannelKeys.TRAFFIC_MONITOR).get().equals("Y")){
                 SocketMain.trafficMap.remove(ch);
             }
-            logger.info("removeChannel channelClose:: {}:{}:{}",loop.getLoopGrp(),ch.attr(ChannelKeys.SK_ID).get(),ch.remoteAddress());
+            //logger.info("removeChannel channelClose:: {}:{}:{}",loop.getLoopGrp(),ch.attr(ChannelKeys.SK_ID).get(),ch.remoteAddress());
         } catch (Exception e) {
             logger.error("removeChannel :: exception {},{}", e.getMessage(), e);
         }finally {

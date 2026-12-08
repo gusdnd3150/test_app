@@ -10,11 +10,11 @@ public final class CachingDto {
 
     private volatile Snapshot current;
 
-    public CachingDto(String data) {
+    public CachingDto(byte[] data) {
         setData(data);
     }
 
-    public void setData(String data) {
+    public void setData(byte[] data) {
         current = new Snapshot(data, System.currentTimeMillis());
     }
 

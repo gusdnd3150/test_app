@@ -57,7 +57,6 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
 //          2. 빈 inMsgId — 와일드카드 fallback
         boolean directRes = false; // 즉시응답
         FullHttpRequest request = fullHttpResponse;
-//        logger.info("sadasdd ::: {}",request);
         boolean keepAlive = HttpUtil.isKeepAlive(request);
 
         try {
@@ -77,9 +76,6 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             ReciveHttpDto reciveDto = new ReciveHttpDto();
             // method/content-type 에 따라 파라미터 파싱
             parseRequestData(request, rawUri, reciveDto); // request 초기화 부분 포함.
-//            ByteBuf content = request.content();
-//            byte[] bytes = new byte[content.readableBytes()];
-//            content.readBytes(bytes);
 
             SocketMsgBodyVo bodyInfo = SocketUtility.getMessageInfo(httpMethod, msgKeyVal);
             if (bodyInfo == null) {
@@ -110,12 +106,8 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
 
             list.add(reciveDto);
 
-            if ("Y".equals(loop.getLogYn())) {
-                logger.info("channelRead {}:{} method={} path={} data={}",
-                        loop.getLoopGrp(), skId, httpMethod, msgKeyVal, reciveDto.getData());
-                SocketUtility.logPacket(loop.getLoopGrp(), skId, msgId, " IN", reciveDto.getTotalBytes());
-            }
         } catch (Exception e) {
+            logger.error("HttpServerDecoder decode exception :: {}",e);
             ObjectNode node = mapper.createObjectNode();
             node.put("result", "fail");
             node.put("message", e.getMessage());
@@ -247,7 +239,7 @@ public class HttpServerDecoder extends MessageToMessageDecoder<FullHttpRequest> 
             ByteBuf content = request.content();
             byte[] bytes = new byte[content.readableBytes()];
             content.readBytes(bytes);
-            logger.info("parseRequestData unsolved data bytes ={}",new String(bytes));
+            //logger.info("parseRequestData unsolved data bytes ={}",new String(bytes));
         }
 
     }

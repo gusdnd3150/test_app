@@ -24,10 +24,5 @@ public class WorkHelperApplication /*extends SpringBootServletInitializer*/  {
         app.setWebApplicationType(WebApplicationType.NONE);
         app.run(args);
 
-		SocketMain main = AppContextProvider.getContext().getBean(SocketMain.class);
-		main.initMessage();
-		main.loadInitSocket();
-		main.loadSchedule();
-		main.startLoopGrpSockect();
 	}
 }
