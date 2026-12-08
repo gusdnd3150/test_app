@@ -20,22 +20,7 @@ public class DemoApplication {
     public static void main(String[] args) {
         SpringApplication.run(DemoApplication.class, args);
 
-        boolean readBcd = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.read.bcd", Boolean.class);
-        boolean readLine = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.read.line", Boolean.class);
-        String httpUrl = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.http.url");
-        PlcTempController test = AppContextProvider.getContext().getBean(PlcTempController.class);
-        log.info("DemoApplication start flags :: readBcd={}, readLine={}, httpUrl={}",readBcd,readLine,httpUrl);
 
-        if(readBcd){
-            barcodeSch.scheduleAtFixedRate(() -> {
-                test.readBarcodePlcData(new SMap<>());
-            }, 0, 1, TimeUnit.SECONDS);
-        }
-        if (readLine){
-            lineSch.scheduleAtFixedRate(() -> {
-                test.readLinePlcData(new SMap<>());
-            }, 0, 1, TimeUnit.SECONDS);
-        }
     }
 
 }

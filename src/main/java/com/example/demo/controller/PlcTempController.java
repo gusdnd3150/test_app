@@ -19,7 +19,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
+import com.example.demo.conf.AppContextProvider;
 import com.example.demo.dto.SMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,9 +44,11 @@ public class PlcTempController {
 //	@Autowired SendHandler sendHandler;
 //	@Autowired PlcController plcController;
 
+	ScheduledThreadPoolExecutor lineSch = new ScheduledThreadPoolExecutor(1); // 풀 고정을 위해
+	ScheduledThreadPoolExecutor barcodeSch = new ScheduledThreadPoolExecutor(1);
+
 	//String httpUrl = "http://127.0.0.1:8800";
-	@Value("${plc.http.url}")
-	String httpUrl;
+	String httpUrl = "http://127.0.0.1:8123";
 
 	String method = "POST";
 	String contentTy ="application/x-www-form-urlencoded";
@@ -54,7 +59,7 @@ public class PlcTempController {
 	SMap<String,Object> barcodeData = new SMap<>();
 	List<SMap<String,Object>> linePlcList = new ArrayList<>();
 
-	{
+	public PlcTempController(){
 		SMap<String,Object> soliCd = new SMap<>();
 		soliCd.put("PLCALIAS", "LINE_PLC");
 		soliCd.put("RANGEALIAS", "OFF_SOLI_CD");
@@ -191,19 +196,38 @@ public class PlcTempController {
 		writeMap.put("POS", 0); // 고정
 		writeMap.put("COMMAND", "WRITE"); // 고정
 		writeMap.put("ASYNC", "TRUE"); // 고정
+
+
+        boolean readBcd = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.read.bcd", Boolean.class);
+        boolean readLine = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.read.line", Boolean.class);
+        String httpUrl = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.http.url");
+        logger.info("DemoApplication start flags :: readBcd={}, readLine={}, httpUrl={}",readBcd,readLine,httpUrl);
+
+		if(readBcd){
+			barcodeSch.scheduleWithFixedDelay(()->{
+				readBarcodePlcData(new SMap<>());
+			},5,1, TimeUnit.SECONDS);
+		}
+
+		if(readLine){
+			lineSch.scheduleWithFixedDelay(()->{
+				readLinePlcData(aspl);
+			},5,1,TimeUnit.SECONDS);
+		}
 	}
+
 
 	public SMap<String,Object> readBarcodePlcData(SMap<String,Object> sMap){
 		String sigs = "";
 		try {
 			StringBuffer responseFlag = callRestApi(httpUrl,method,contentTy,barcodeFlag);
+			if(responseFlag == null) {
+				return null;
+			}
 
 			String baseStr = responseFlag.toString().replace("[DONE]","");
 			byte[] totalBt = Base64.getDecoder().decode(baseStr);
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
-
-//			logger.info("barcode rangeAlias:{}, totalBytes:{}, binary:{}"
-//						,barcodeFlag.getString("RANGEALIAS"),bytesToDecimalString(totalBt),toBinaryString(totalBt));
 
 			if(flag != 0) {
 				logger.info("read barcode data");;
@@ -211,9 +235,6 @@ public class PlcTempController {
 				String baseStr2 = responseBody.toString().replace("[DONE]","");
 				byte[] totalBtBody = Base64.getDecoder().decode(baseStr2);
 
-
-				logger.info("barcode rangeAlias:{}, totalBytes:{}, binary:{}"
-						,barcodeData.getString("RANGEALIAS"),bytesToDecimalString(totalBtBody),toBinaryString(totalBtBody));
 				SMap<String, Object> bodyData = parseBarcode(totalBtBody);
 				logger.info("readBarcodePlcData barcode data :: {}",bodyData);
 				if(bodyData != null) {
@@ -234,41 +255,44 @@ public class PlcTempController {
 		return null;
 	}
 
+
 	public SMap<String,Object> readLinePlcData(SMap<String,Object> sMap){
 		try {
 			String sigs = "";
 			for (SMap<String, Object> plc : linePlcList) {
-				String baseStr = null;
+				String baseStr=null;
 				try {
 					if(plc.getString("COMMAND").equals("READ")) {
-						String handleTy = plc.getString("SIG_TY");
 						plc.put("ASYNC", "TRUE");
 						StringBuffer response = callRestApi(httpUrl,method,contentTy,plc);
+						if(response == null) {
+							sigs += "8"; // 에러를 의미
+							continue;
+						}
 						baseStr = response.toString().replace("[DONE]","");
 	                    byte[] totalBt = Base64.getDecoder().decode(baseStr);
 
-	                    switch (handleTy) {
-							case "LINE":
-								String signal = proccessLineSignal(plc,totalBt);
-								sigs += signal; // 메모리 검증용
-								cacheLineSigMap.put(plc.getString("MAPP_CD"), signal); // 전송용
-								break;
-							default:
-								break;
-						}
+	                    String signal = proccessLineSignal(plc,totalBt);
+	                    sigs += signal; // 메모리 검증용
+	                    cacheLineSigMap.put(plc.getString("MAPP_CD"), signal); // 전송용
 					}
 				} catch (Exception e) {
-					logger.info("readPlcData_test plc 처리 에러 :: {},{},{}",plc,baseStr,e);
+					sigs += "0";
+					logger.error("readPlcData_test plc 처리 에러 :: {},baseStr:{}, {}",plc,baseStr,e);
 				}
 			}
-			// 최초 기동을 의미
-			if("".equals(cacheLineSig)) {
+
+			if(sigs.contains("8")){// 요청 실패가 포함될 경우 무시
+				logger.info("sigs :: {},  cacheLineSig :: {},",sigs,cacheLineSig);
+
+			}else if("".equals(cacheLineSig)) { // 최초 접속시
 				cacheLineSig = sigs;
-//				plcController.reciveLinePlcStop(cacheLineSigMap);
+				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
+
 			}else if(!cacheLineSig.equals(sigs)) { // 11개 PLC 중 하나라도 변경되면 무조건 전체 전송
 				cacheLineSig = sigs;
-//				plcController.reciveLinePlcStop(cacheLineSigMap);
+				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
 			}
 
@@ -290,7 +314,7 @@ public class PlcTempController {
 		try {
 			int sig = (totalBytes[1] >> 5) & 1;   // 오른쪽부터 5번째 bit 자리 0 or 1
 			String lineSignal = Integer.toString(sig);
-			//logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
+			///logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
 			return lineSignal;
 		} catch (Exception e) {
 			logger.info("rangeAlias:{}, totalBytes:{}, line signal parsing fail :{}",rangeAlias,bytesToDecimalString(totalBytes));
@@ -387,8 +411,6 @@ public class PlcTempController {
             bufferedReader.close();
             connection.disconnect();
             return stringBuffer;
-        } catch (BindException e) {
-            logger.error("callRestApi BindException:: {}",e);
         } catch (Exception e) {
             logger.error("callRestApi Exception:: {}",e);
         }
