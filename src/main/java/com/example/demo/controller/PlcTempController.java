@@ -171,15 +171,15 @@ public class PlcTempController {
 		aspl.put("LENGTH", 1);
 		linePlcList.add(aspl);
 
-		SMap<String,Object> okempty = new SMap<>();
-		okempty.put("PLCALIAS", "LINE_PLC");
-		okempty.put("RANGEALIAS", "OKEMTY_CD");
-		okempty.put("COMMAND", "READ");
-		okempty.put("SIG_TY", "LINE");
-		okempty.put("MAPP_CD", "LINE_OKEMTY_CD");
-		okempty.put("POS", 0);
-		okempty.put("LENGTH", 1);
-		linePlcList.add(okempty);
+//		SMap<String,Object> okempty = new SMap<>();
+//		okempty.put("PLCALIAS", "LINE_PLC");
+//		okempty.put("RANGEALIAS", "OKEMTY_CD");
+//		okempty.put("COMMAND", "READ");
+//		okempty.put("SIG_TY", "LINE");
+//		okempty.put("MAPP_CD", "LINE_OKEMTY_CD");
+//		okempty.put("POS", 0);
+//		okempty.put("LENGTH", 1);
+//		linePlcList.add(okempty);
 
 
 
@@ -406,7 +406,7 @@ public class PlcTempController {
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod(requestMethod);
             connection.setConnectTimeout(199);
-            connection.setReadTimeout(199);
+            connection.setReadTimeout(900);
             connection.setRequestProperty("content-type", contentType);
             connection.setDoOutput(true);
 
