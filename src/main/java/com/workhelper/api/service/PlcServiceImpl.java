@@ -74,6 +74,18 @@ public class PlcServiceImpl implements PlcService {
 
             // 동일한 요청한해 캐싱하여 최근값 보내기
             CachingDto rsltData = cachingMap.get(key);
+            byte[] cachingData = null;
+            long cachingUpd = 0;
+            if(rsltData != null){
+                cachingData = rsltData.snapshot().getData();
+                cachingUpd = rsltData.snapshot().getUpdDt();
+
+                // 캐싱 데이터가 업데이트 마지노선을 넘길경우
+                if(currentMs-cachingUpd > 1500 ){
+                    log.info("logicRead  too old cahcing data. send direct : plcalias:{},rangealias{}", plcAlias, rangeAlias);
+                    return RestUtils.send(request.getRequest(), plcIp, plcPort);
+                }
+            }
 
             // 캐싱 대상 플래그를  다른 클라이언트로 재전달
             if (QUE_FLAGS.contains(rangeAlias)  && !acceptIp.contains(ip) && rsltData != null) {
@@ -94,13 +106,13 @@ public class PlcServiceImpl implements PlcService {
                 }
                 // 변경 건이 없으면 메인 캐싱 데이터 전송
                 if (data == null) {
-                    data = rsltData.snapshot().getData();
+                    data = cachingData;
                     log.info("logicRead caching send : plcalias:{}, rangealias:{}", plcAlias, rangeAlias);
                 }
                 res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK,Unpooled.wrappedBuffer(data));
             } else if (rsltData != null) {
-                byte[] data = rsltData.snapshot().getData();
-                long updDt = rsltData.snapshot().getUpdDt();
+                byte[] data = cachingData;
+                long updDt = cachingUpd;
                 long diff = currentMs - updDt;
                 if (diff > 1000) {
                     // 캐싱해둔 데이터 보다 요청이 빠르게들어온 경우
@@ -117,14 +129,7 @@ public class PlcServiceImpl implements PlcService {
                 log.info("logicRead direct send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
                 res = RestUtils.send(request.getRequest(), plcIp, plcPort);
 
-            } else {
-                Snapshot snh = rsltData.snapshot();
-                byte[] data = snh.getData();
-                long msSec = snh.getUpdDt();
-                log.info("logicRead caching send : plcalias:{},rangealias{}", plcAlias, rangeAlias);
-                res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(200), Unpooled.wrappedBuffer(data));
             }
-
 
         } catch (Exception e) {
             throw new RuntimeException(e);

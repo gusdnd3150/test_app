@@ -33,8 +33,6 @@ public class RestUtils {
             "proxy-authenticate", "proxy-authorization", "expect"
     ));
 
-    private final ExecutorService worker = Executors.newFixedThreadPool(100);
-
     // PlcMiddleware 중계용 공유 클라이언트: 요청마다 만들면 닫히지 않은 풀에 소켓이 쌓이므로 하나만 둔다.
     private static final PoolingHttpClientConnectionManager CONN_MANAGER;
     private static final CloseableHttpClient CLIENT;
