@@ -14,6 +14,7 @@ import org.apache.http.client.methods.RequestBuilder;
 import org.apache.http.entity.ByteArrayEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
+import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.apache.http.util.EntityUtils;
 
 import java.io.*;
@@ -34,38 +35,33 @@ public class RestUtils {
 
     private final ExecutorService worker = Executors.newFixedThreadPool(100);
 
+    // PlcMiddleware 중계용 공유 클라이언트: 요청마다 만들면 닫히지 않은 풀에 소켓이 쌓이므로 하나만 둔다.
+    private static final PoolingHttpClientConnectionManager CONN_MANAGER;
+    private static final CloseableHttpClient CLIENT;
 
-    public static StringBuffer callRestApi(String strUrl, String requestMethod, String contentType, String requestParam) throws Exception {
-        try {
-            URL url = new URL(strUrl);
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod(requestMethod);
-            connection.setConnectTimeout(199);
-            connection.setReadTimeout(199);
-            connection.setRequestProperty("content-type", contentType);
-            connection.setDoOutput(true);
-
-            BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(connection.getOutputStream()));
-            bw.write(requestParam);
-            bw.flush();
-            bw.close();
-
-            StringBuffer stringBuffer = new StringBuffer();
-            String inputLine;
-            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            while ((inputLine = bufferedReader.readLine()) != null) {
-                stringBuffer.append(inputLine);
+    static {
+        CONN_MANAGER = new PoolingHttpClientConnectionManager();
+        CONN_MANAGER.setMaxTotal(200);
+        CONN_MANAGER.setDefaultMaxPerRoute(100);          // 대상이 PlcMiddleware 하나뿐이라 route 한도를 크게
+        CONN_MANAGER.setValidateAfterInactivity(1000);    // 1초 이상 쉰 연결은 재사용 전 끊김 여부 확인
+        CLIENT = HttpClients.custom()
+                .setConnectionManager(CONN_MANAGER)
+                .evictExpiredConnections()
+                .evictIdleConnections(30, TimeUnit.SECONDS) // 30초 이상 놀고 있는 연결 정리
+                .disableAutomaticRetries()
+                .disableRedirectHandling()
+                .disableContentCompression()
+                .disableCookieManagement()
+                .build();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                CLIENT.close();
+            } catch (IOException ignored) {
             }
-            bufferedReader.close();
-            connection.disconnect();
-            return stringBuffer;
-        } catch (BindException e) {
-            log.info("callRestApi Exception::" + e);
-        } catch (Exception e) {
-            log.error("RestUtility callRestApi Exception::", e);
-        }
-        return null;
+        }, "RestUtils-client-close"));
     }
+
+
 
 
     // RANGEALIAS=ASPL_CD&POS=0&LENGTH=1&ASYNC=TRUE&PLCALIAS=LINE_PLC&COMMAND=READ&SIG_TY=LINE&MAPP_CD=LINE_ASPL_CD 형식의 문자열 파싱.
@@ -101,12 +97,7 @@ public class RestUtils {
     public static FullHttpResponse send(FullHttpRequest copyRequest, String targetUrl, int targetPort) throws IOException, URISyntaxException {
         Objects.requireNonNull(copyRequest, "copyRequest");
         try {
-            CloseableHttpClient client = HttpClients.custom()
-                    .disableAutomaticRetries()
-                    .disableRedirectHandling()
-                    .disableContentCompression()
-                    .disableCookieManagement()
-                    .build();
+            CloseableHttpClient client = CLIENT;
 
             if (targetUrl == null || targetUrl.isEmpty() || targetPort < 1 || targetPort > 65535) {
                 throw new IllegalArgumentException("Invalid target IP or port");
@@ -157,8 +148,7 @@ public class RestUtils {
             boolean headRequest = HttpMethod.HEAD.equals(copyRequest.method());
             try (CloseableHttpResponse upstream = client.execute(outbound)) {
                 org.apache.http.StatusLine statusLine = upstream.getStatusLine();
-                status = HttpResponseStatus.valueOf(
-                        statusLine.getStatusCode(), statusLine.getReasonPhrase());
+                status = HttpResponseStatus.valueOf(statusLine.getStatusCode(), statusLine.getReasonPhrase());
                 responseHeaders = upstream.getAllHeaders();
                 int code = status.code();
                 boolean noBody = headRequest || code < 200 || code == 204

@@ -72,8 +72,21 @@ public class TestController {
                 res = RestUtils.send(request.getRequest(), plcIp, plcPort);
             }
         } catch (Exception e) {
-            log.error("requestClient exception={}", e);
-            res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.valueOf(400), Unpooled.wrappedBuffer(e.getMessage().toString().getBytes(StandardCharsets.UTF_8)));
+            log.error("requestClient exception", e);   // "{}" 없이 넘겨야 스택트레이스가 남음
+            Throwable c = e;
+            while (c.getCause() != null) c = c.getCause();   // RuntimeException으로 감싸져 있으므로 원인까지 내려감
+
+            HttpResponseStatus st;
+            if (c instanceof java.net.SocketTimeoutException
+                    || c instanceof org.apache.http.conn.ConnectTimeoutException) {
+                st = HttpResponseStatus.GATEWAY_TIMEOUT;        // 504: PlcMiddleware 응답 지연
+            } else if (c instanceof java.net.ConnectException) {
+                st = HttpResponseStatus.BAD_GATEWAY;            // 502: PlcMiddleware 연결 실패
+            } else {
+                st = HttpResponseStatus.INTERNAL_SERVER_ERROR;  // 500: 중계 내부 오류
+            }
+            String msg = String.valueOf(c.getMessage());     // getMessage()가 null이어도 NPE 안 남
+            res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, st,Unpooled.wrappedBuffer(msg.getBytes(StandardCharsets.UTF_8)));
         }
 
         if(res != null){
