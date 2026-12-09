@@ -171,6 +171,17 @@ public class PlcTempController {
 		aspl.put("LENGTH", 1);
 		linePlcList.add(aspl);
 
+		SMap<String,Object> okempty = new SMap<>();
+		okempty.put("PLCALIAS", "LINE_PLC");
+		okempty.put("RANGEALIAS", "OKEMTY_CD");
+		okempty.put("COMMAND", "READ");
+		okempty.put("SIG_TY", "LINE");
+		okempty.put("MAPP_CD", "LINE_OKEMTY_CD");
+		okempty.put("POS", 0);
+		okempty.put("LENGTH", 1);
+		linePlcList.add(okempty);
+
+
 
 		barcodeFlag.put("PLCALIAS", "CTS_BCD");
 		barcodeFlag.put("RANGEALIAS", "READ_FLAG");
@@ -230,7 +241,10 @@ public class PlcTempController {
 			byte[] totalBt = Base64.getDecoder().decode(baseStr);
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
 
+//			logger.info("barcode flag totalBytes:{}, binary:{}",bytesToDecimalString(totalBt),toBinaryString(totalBt));
+
 			if(flag != 0) {
+//			if(true) { // 로그 수집을 위해
 				//logger.info("read barcode data");;
 				StringBuffer responseBody = callRestApi(httpUrl,method,contentTy,barcodeData);
 				String baseStr2 = responseBody.toString().replace("[DONE]","");
@@ -297,8 +311,6 @@ public class PlcTempController {
 				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
 			}
-
-
 		} catch (Exception e) {
 			logger.error("readPlcData schedule exception :: {}",e);;
 		}
@@ -316,7 +328,7 @@ public class PlcTempController {
 		try {
 			int sig = (totalBytes[1] >> 5) & 1;   // 오른쪽부터 5번째 bit 자리 0 or 1
 			String lineSignal = Integer.toString(sig);
-			///logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
+			//logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
 			return lineSignal;
 		} catch (Exception e) {
 			logger.info("rangeAlias:{}, totalBytes:{}, line signal parsing fail :{}",rangeAlias,bytesToDecimalString(totalBytes));

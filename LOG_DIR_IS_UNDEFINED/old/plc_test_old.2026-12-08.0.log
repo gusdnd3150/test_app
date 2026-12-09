@@ -1,0 +1,4 @@
+2026-12-08 18:15:38.122 [main] INFO  com.example.demo.DemoApplicationTests - Starting DemoApplicationTests using Java 17.0.1 on BOOK-26NOVA9J3U with PID 20732 (started by gusdn in C:\Users\gusdn\Desktop\GIT\my\test_app)
+2026-12-08 18:15:38.127 [main] INFO  com.example.demo.DemoApplicationTests - No active profile set, falling back to 1 default profile: "default"
+2026-12-08 18:15:38.454 [main] INFO  com.example.demo.controller.PlcTempController - DemoApplication start flags :: readBcd=true, readLine=true, httpUrl=http://127.0.0.1:1025
+2026-12-08 18:15:38.539 [main] INFO  com.example.demo.DemoApplicationTests - Started DemoApplicationTests in 0.758 seconds (JVM running for 1.346)
