@@ -46,7 +46,7 @@ public class Protocol {
         String role = this.loop.getEndPointRole();
         String key = skType + "_" + connType + "_" + role; // TCP_KEEP_SERVER 형태
         ProtocolIf protocol = factory.createProtocol(key, this.loop);
-
+        logger.info("Protocol [alias]={}",key);
         //Function<SocketLoopVo, ProtocolIf> factory = PROTOCOL_FACTORY.get(key);
         if (protocol != null) {
             this.protocol = protocol;

@@ -1,6 +1,7 @@
 package com.workhelper.api.socket.vo;
 
 
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -12,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Getter
 @Setter
 @ToString
+@Builder
 public class SocketMsgBodyVo {
 
     String msgId, msgKeyType, msgKeyVal, msgDesc, msgKeyLength;

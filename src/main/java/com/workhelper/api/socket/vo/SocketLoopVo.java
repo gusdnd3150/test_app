@@ -7,6 +7,7 @@ import io.netty.channel.Channel;
 import io.netty.channel.group.ChannelGroup;
 import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.concurrent.GlobalEventExecutor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.ToString;
 import org.slf4j.Logger;
@@ -51,6 +52,7 @@ public class SocketLoopVo {
     Logger logger = LoggerFactory.getLogger(SocketLoopVo.class);
 
     // 모든 필드를 생성자에서만 세팅
+    @Builder
     public SocketLoopVo(
             String pkgId,
             String loopGrp,

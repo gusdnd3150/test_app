@@ -4,17 +4,14 @@ import com.workhelper.api.model.SMap;
 import com.workhelper.api.socket.dto.WritePlcDto;
 import com.workhelper.api.socket.protocol.Protocol;
 import com.workhelper.api.socket.protocol.actions.ActionRegistry;
-import com.workhelper.api.socket.protocol.actions.BzVarTarget;
 import com.workhelper.api.socket.protocol.common.ChannelTraffic;
 import com.workhelper.api.socket.protocol.common.ScheduleRunner;
 import com.workhelper.api.socket.service.SocketService;
-import com.workhelper.api.socket.service.SocketSystemService;
 import com.workhelper.api.socket.vo.*;
 import io.netty.channel.Channel;
 import io.netty.channel.pool.FixedChannelPool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -46,6 +43,7 @@ public class SocketMain {
 
     public SocketMain(SocketServiceFactory socketFactory, @Value("${pkg.id}") String pkgId){
         this.socketService = socketFactory.get("customSocketService");
+        logger.info("SocketMain SocketService = {}", socketService.getClass().getName());
         this.pkgId= pkgId;
         initConf();
         initMessage();
@@ -58,31 +56,23 @@ public class SocketMain {
         if (!isRunSocket) {
             isRunSocket = true;
             initMessage();
-            loadEventSocket(pkgid);
         }
     }
 
     public void initConf() {
-        confList = socketService.selectConfList();
+        //confList = socketService.selectConfList();
         logger.info("confList  ::  size ={}", confList.size());
     }
 
     public void initMessage() {
-        replaceMessage(socketService.selectMsgBodyList(pkgId));
+        replaceMessage(socketService.selectMessage(pkgId));
         replacePlcAddr(pkgId);
         logger.info("initMessage  ::  size ={}", messeageList.size());
     }
 
-    public void loadEventSocket(String pkgid) {
-        List<SocketLoopVo> initSocket = socketService.selectSocket(pkgid);
-        for (SocketLoopVo socket : initSocket) {
-            socketQueue.add(socket);
-        }
-        logger.info("loadEventSocket  :: loop size ={}", socketQueue.size());
-    }
 
     public void loadInitSocket() {
-        List<SocketLoopVo> initSocket = socketService.selectInitSocket(pkgId);
+        List<SocketLoopVo> initSocket = socketService.initSocket(pkgId);
         for (SocketLoopVo socket : initSocket) {
             socketQueue.add(socket);
         }
@@ -147,6 +137,7 @@ public class SocketMain {
     }
 
     public synchronized void startLoopGrpSockect() {
+        logger.info("startLoopGrpSockect ");
         try {
             SocketLoopVo socket;
             while ((socket = socketQueue.poll()) != null) {
@@ -169,6 +160,7 @@ public class SocketMain {
                 }
             }
         } catch (Exception e) {
+            logger.error("startLoopGrpSockect exception::{}",e);
             throw new RuntimeException(e);
         }
     }

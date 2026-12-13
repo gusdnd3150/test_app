@@ -2,6 +2,7 @@ package com.workhelper.api.socket.vo;
 
 
 import com.workhelper.api.socket.protocol.common.ScheduleRunner;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -10,6 +11,7 @@ import lombok.ToString;
 @Getter
 @Setter
 @ToString
+@Builder
 public class ScheduleVo {
 
     String pkgId;

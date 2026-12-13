@@ -2,6 +2,7 @@
 /build/
 /.gradle/
 /logs/
+/log/
 /.idea/
 *.iml
 # H2 local database files

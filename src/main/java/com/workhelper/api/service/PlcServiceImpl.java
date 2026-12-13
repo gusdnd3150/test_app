@@ -48,13 +48,17 @@ public class PlcServiceImpl implements PlcService {
             @Value("${plc.request.ip}") String plcIp
             , @Value("${plc.request.port}") int plcPort
             , @Value("${plc.write.accept.ip}") Set<String> acceptIp
-            ) throws IOException {
-            this.plcIp = plcIp;
-            this.plcPort = plcPort;
-            this.acceptIp = acceptIp;
-            alias = IniConfig.loadFromWorkDir("plc.ini").getRangesByGroup();
-            log.info("PlcServiceImpl acceptIp:{}",this.acceptIp);
-            log.info("PlcServiceImpl ini = {}", alias);
+    ) throws IOException {
+        this.plcIp = plcIp;
+        this.plcPort = plcPort;
+        this.acceptIp = acceptIp;
+        alias = IniConfig.loadFromWorkDir("plc.ini").getRangesByGroup();
+        log.info("PlcServiceImpl acceptIp:{}", this.acceptIp);
+        log.info("PlcServiceImpl plcIp:{}", this.plcIp);
+        log.info("PlcServiceImpl plcPort:{}", this.plcPort);
+//        log.info("[diag] env PLC_IP=[{}], sysprop PLC_IP=[{}]", System.getenv("PLC_IP"), System.getProperty("PLC_IP"));
+//        log.info("[diag] env PLC_REQUEST_IP=[{}], sysprop PLC_REQUEST_IP=[{}]", System.getenv("PLC_REQUEST_IP"), System.getProperty("PLC_REQUEST_IP"));
+        log.info("PlcServiceImpl ini:{} ", alias);
     }
 
     @Override
@@ -70,25 +74,25 @@ public class PlcServiceImpl implements PlcService {
             String rangeAlias = bodys.getString("RANGEALIAS");
             String pos = bodys.getString("POS");
             String length = bodys.getString("LENGTH");
-            String key = plcAlias + rangeAlias +pos+length;
+            String key = plcAlias + rangeAlias + pos + length;
 
             // 동일한 요청한해 캐싱하여 최근값 보내기
             CachingDto rsltData = cachingMap.get(key);
             byte[] cachingData = null;
             long cachingUpd = 0;
-            if(rsltData != null){
+            if (rsltData != null) {
                 cachingData = rsltData.snapshot().getData();
                 cachingUpd = rsltData.snapshot().getUpdDt();
 
                 // 캐싱 데이터가 업데이트 마지노선을 넘길경우
-                if(currentMs-cachingUpd > 1500 ){
+                if (currentMs - cachingUpd > 1500) {
                     log.info("logicRead  too old cahcing data. send direct : plcalias:{},rangealias{}", plcAlias, rangeAlias);
                     return RestUtils.send(request.getRequest(), plcIp, plcPort);
                 }
             }
 
             // 캐싱 대상 플래그를  다른 클라이언트로 재전달
-            if (QUE_FLAGS.contains(rangeAlias)  && !acceptIp.contains(ip) && rsltData != null) {
+            if (QUE_FLAGS.contains(rangeAlias) && !acceptIp.contains(ip) && rsltData != null) {
                 byte[] data = null;
                 ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(rangeAlias);
                 if (queue != null) {
@@ -109,7 +113,7 @@ public class PlcServiceImpl implements PlcService {
                     data = cachingData;
                     log.info("logicRead caching send : plcalias:{}, rangealias:{}", plcAlias, rangeAlias);
                 }
-                res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK,Unpooled.wrappedBuffer(data));
+                res = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK, Unpooled.wrappedBuffer(data));
             } else if (rsltData != null) {
                 byte[] data = cachingData;
                 long updDt = cachingUpd;
@@ -169,7 +173,7 @@ public class PlcServiceImpl implements PlcService {
         String rangeAlias = alias[1];
         String pos = alias[2];
         String length = alias[3];
-        String key = plcAlias + rangeAlias + pos+ length;
+        String key = plcAlias + rangeAlias + pos + length;
         // 메인 처리 전용 캐싱
         cachingMap.compute(key, (k, dto) -> {
             if (dto == null) {
@@ -188,7 +192,7 @@ public class PlcServiceImpl implements PlcService {
         String rangeAlias = alias[1];
         String pos = alias[2];
         String length = alias[3];
-        String key = plcAlias + rangeAlias+pos+length;
+        String key = plcAlias + rangeAlias + pos + length;
 
         if (!QUE_FLAGS.contains(rangeAlias)) {
             return;
