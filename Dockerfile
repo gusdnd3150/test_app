@@ -5,6 +5,7 @@ WORKDIR /src
 # Gradle wrapper + 빌드 스크립트만 먼저 복사해 의존성 캐시 (빌드 파일이 안 바뀌면 재사용)
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle ./gradle
+COPY settings/libs.versions.toml ./settings/
 # Windows 에서 CRLF 로 체크아웃된 경우 대비
 RUN sed -i 's/\r$//' gradlew && chmod +x gradlew \
  && ./gradlew --no-daemon -q dependencies > /dev/null
@@ -26,7 +27,7 @@ COPY --from=build /src/build/libs/plc_rest_gateway.jar app.jar
 COPY plc.ini .
 
 # middleware 기본 포트 (PLC_MID_PORT를 바꾸면 -p도 맞출 것). 웹 서버는 띄우지 않는다(WebApplicationType.NONE)
-EXPOSE 8123 8129
+EXPOSE 8123
 # logback LOG_HOME=./log
 # VOLUME ["/app/log"]
 

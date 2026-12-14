@@ -13,19 +13,19 @@
 ## 1. 동작 구조
 
 ```
- 클라이언트 ──HTTP──▶ [RES_SERVER :8123, :8129 ...] ──▶ requestClient
-                                                     ├─ COMMAND=READ  → 캐시 응답 or PLC 직접 요청
-                                                     ├─ COMMAND=WRITE → 허용 IP만 PLC 로 전달, 그 외는 [DONE] 응답
-                                                     └─ 그 외         → PLC 로 그대로 전달
+ 클라이언트 ──HTTP──▶ [RES_SERVER :8123] ──▶ requestClient
+                                         ├─ COMMAND=READ  → 캐시 응답 or PLC 직접 요청
+                                         ├─ COMMAND=WRITE → 허용 IP만 PLC 로 전달, 그 외는 [DONE] 응답
+                                         └─ 그 외         → PLC 로 그대로 전달
 
  스케줄(500ms) ──▶ schPlcRequest ──▶ [REQ_CLIENT → PLC_IP:PLC_PORT] ──응답──▶ requestServerResponse
                      plc.ini 의 RANGE 전부 READ 요청                         ├─ mainCaching (최신값 캐시)
-                                                                             └─ subCaching  (RANGEALIAS 대상 변경 이력 큐)
+                                                                 └─ subCaching  (RANGEALIAS 대상 변경 이력 큐)
 ```
 
 | 구분 | 설명 |
 |---|---|
-| RES_SERVER | 클라이언트 요청을 받는 HTTP 서버 소켓. `PLC_MID_PORT` 의 포트마다 `0.0.0.0:<포트>` 로 하나씩 열림 (기본 `8123`, `8129`) |
+| RES_SERVER | 클라이언트 요청을 받는 HTTP 서버 소켓. `0.0.0.0:<PLC_MID_PORT>` 로 열림 (기본 `8123`) |
 | REQ_CLIENT | 스케줄 읽기 요청을 PLC 게이트웨이로 보내는 HTTP 클라이언트 소켓 (`PLC_IP:PLC_PORT`) |
 | 직접 전달 | 캐시를 쓰지 않는 요청(직접 READ, WRITE 등)도 같은 `PLC_IP:PLC_PORT` 로 보냄 |
 
@@ -50,11 +50,11 @@
 저장소 루트(Dockerfile 이 있는 폴더)에서 실행합니다. Gradle 빌드(`./gradlew bootJar`)는 컨테이너 안에서 수행됩니다.
 
 ```powershell
-docker build -t plc_rest_gateway .
+docker build -t spas_plc_http_gw .
 ```
 
-- 처음 빌드할 때는 Gradle 과 의존성을 내려받느라 시간이 걸립니다. `build.gradle` / `gradle/libs.versions.toml` 이 바뀌지 않으면 다음 빌드부터는 캐시를 재사용합니다.
-- 의존성 버전은 `gradle/libs.versions.toml` 에서 관리합니다.
+- 처음 빌드할 때는 Gradle 과 의존성을 내려받느라 시간이 걸립니다. `build.gradle` / `settings/libs.versions.toml` 이 바뀌지 않으면 다음 빌드부터는 캐시를 재사용합니다.
+- 의존성 버전은 `settings/libs.versions.toml` 에서 관리합니다.
 - 이미지에는 **실행 옵션 값이 들어 있지 않습니다.** 값은 컨테이너를 띄울 때 넘깁니다. ([4장](#4-실행))
 - 소스나 `plc.ini` 를 바꾸면 다시 빌드합니다. (`plc.ini` 만 바꿀 때는 [4.4](#44-주의-사항) 의 마운트 방식도 가능)
 
@@ -65,12 +65,12 @@ docker build -t plc_rest_gateway .
 ### 4.1 docker run
 
 ```powershell
-docker run -d --name plc_rest_gateway --restart unless-stopped -p 8123:8123 -p 8129:8129 -e PLC_IP=192.168.0.121 -e PLC_PORT=5000 plc_rest_gateway
+docker run -d --name spas_plc_http_gw --restart unless-stopped -p 8123:8123 -e PLC_IP=192.168.0.121 -e PLC_PORT=5000 spas_plc_http_gw
 ```
 
 | 옵션 | 설명 |
 |---|---|
-| `-p 8123:8123 -p 8129:8129` | `PLC_MID_PORT` 의 포트를 모두 열어 줌 |
+| `-p 8123:8123` | `PLC_MID_PORT` 포트를 열어 줌 (포트를 바꾸면 같이 바꿀 것) |
 | `-e KEY=VALUE` | 실행 옵션 전달 ([4.2](#42-실행-옵션)) |
 | `--restart unless-stopped` | 비정상 종료나 재부팅 시 자동 재시작 |
 
@@ -80,7 +80,7 @@ docker run -d --name plc_rest_gateway --restart unless-stopped -p 8123:8123 -p 8
 |---|---|---|---|
 | `PLC_IP` | `plc.request.ip` | `127.0.0.1` | PLC 게이트웨이 IP (스케줄 요청 + 직접 전달) |
 | `PLC_PORT` | `plc.request.port` | `5000` | PLC 게이트웨이 포트 |
-| `PLC_MID_PORT` | `middlware.port` | `8123,8129` | 클라이언트 요청을 받을 포트 목록 (쉼표 구분, 포트마다 서버 소켓 생성) |
+| `PLC_MID_PORT` | `middlware.port` | `8123` | 클라이언트 요청을 받을 포트 |
 | `WRITEABLE_IP` | `plc.write.accept.ip` | `127.0.0.1,10.166.134.238,10.166.134.237,10.166.134.239` | WRITE 를 실제로 PLC 에 전달할 클라이언트 IP 목록 (쉼표 구분) |
 | `RANGEALIAS` | `plc.que.rangealias` | `READ_FLAG` | 변경 이력 큐(서브 캐싱) 대상 RANGEALIAS 목록 (쉼표 구분) |
 | `JAVA_OPTS` | | (빈 값) | JVM 옵션 (메모리, `-D` 등) |
@@ -89,7 +89,7 @@ docker run -d --name plc_rest_gateway --restart unless-stopped -p 8123:8123 -p 8
 
 | 방법 | 예 |
 |---|---|
-| 프로그램 인자 (이미지 이름 뒤) | `docker run ... plc_rest_gateway --PLC_IP=192.168.0.121` |
+| 프로그램 인자 (이미지 이름 뒤) | `docker run ... spas_plc_http_gw --PLC_IP=192.168.0.121` |
 | `JAVA_OPTS` 의 `-D` | `-e JAVA_OPTS="-DPLC_IP=192.168.0.121"` |
 | 환경변수 | `-e PLC_IP=192.168.0.121` |
 | 미지정 | 위 표의 기본값 |
@@ -97,7 +97,7 @@ docker run -d --name plc_rest_gateway --restart unless-stopped -p 8123:8123 -p 8
 JVM 메모리 설정 예
 
 ```powershell
-docker run -d --name plc_rest_gateway -p 8123:8123 -p 8129:8129 -e PLC_IP=192.168.0.121 -e "JAVA_OPTS=-Xms512m -Xmx512m -XX:MaxDirectMemorySize=256m" plc_rest_gateway
+docker run -d --name spas_plc_http_gw -p 8123:8123 -e PLC_IP=192.168.0.121 -e "JAVA_OPTS=-Xms512m -Xmx512m -XX:MaxDirectMemorySize=256m" spas_plc_http_gw
 ```
 
 ### 4.3 docker compose
@@ -153,13 +153,13 @@ RANGE01=DATA_BODY,D1000,33,0
 | RANGEALIAS 가 `RANGEALIAS` 옵션에 포함 | 변경 이력 큐(서브 캐싱) 대상 (기본 `READ_FLAG`) |
 
 - `;`, `#` 로 시작하는 줄과 값 뒤 ` ;` 이후는 주석으로 처리됩니다.
-- 수정 후에는 이미지를 다시 빌드하거나(포함 방식), 컨테이너를 재시작해야(마운트 방식, `docker restart plc_rest_gateway`) 반영됩니다.
+- 수정 후에는 이미지를 다시 빌드하거나(포함 방식), 컨테이너를 재시작해야(마운트 방식, `docker restart spas_plc_http_gw`) 반영됩니다.
 
 ---
 
 ## 6. API
 
-모든 요청은 `RES_SERVER`(기본 `http://<서버IP>:8123` 또는 `:8129`) 로 보냅니다. URI 경로는 구분하지 않으며 바디의 `COMMAND` 로 분기합니다.
+모든 요청은 `RES_SERVER`(기본 `http://<서버IP>:8123`) 로 보냅니다. URI 경로는 구분하지 않으며 바디의 `COMMAND` 로 분기합니다.
 
 지원 Content-Type: `application/json`, `application/x-www-form-urlencoded` (GET 쿼리스트링도 파싱)
 
