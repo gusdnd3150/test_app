@@ -1,19 +1,38 @@
-# WorkHelper
+# plc_rest_gateway — PLC 중계 미들웨어
 
-WorkHelper는 Java 8과 Spring Boot 2.7.18 기반의 테스트 프로그램입니다.
+클라이언트의 PLC 읽기/쓰기 HTTP 요청을 받아 PLC 게이트웨이로 전달하는 중계 서버입니다.
+PLC 값을 500ms 주기로 읽어 캐싱해 두고, 읽기 요청에는 캐시 값을 우선 응답합니다.
 
-## 빌드 및 실행
+- Java 21 / Spring Boot 3.5.12 / Netty 4.1 / Gradle 8.14 (버전은 `gradle/libs.versions.toml`)
+- DB 없음. 소켓·스케줄 구성은 코드에 고정, 주소/포트는 실행 옵션으로 받음
+- PLC 읽기 대상은 `plc.ini` 에 정의
+- Docker 이미지로 빌드·실행 (로컬 JDK / Gradle 불필요)
 
-`JAVA_HOME`을 JDK 8로 설정한 뒤 Maven 3.5 이상에서 실행합니다.
+## 빌드
 
 ```powershell
-mvn -version
-mvn clean package
-& "$env:JAVA_HOME/bin/java.exe" -jar target/workhelper.jar
+docker build -t plc_rest_gateway .
 ```
 
-`package`는 `src/main/proto`에서 Protobuf 메시지와 gRPC 스텁을 생성하고 기존 테스트를 실행합니다. Tibero 프로필에는 저장소의 `lib/tibero6-jdbc-14.jar`를 사용하며, 이 드라이버는 실행 JAR에도 포함됩니다.
+## 실행
 
-애플리케이션 실행에는 선택한 Spring 프로필의 데이터베이스 및 소켓 설정이 사용됩니다. 프로필을 변경하려면 실행 명령 뒤에 `--spring.profiles.active=프로필명`을 전달합니다.
+```powershell
+docker run -d --name plc_rest_gateway -p 8123:8123 -p 8129:8129 -e PLC_IP=192.168.0.121 -e PLC_PORT=5000 plc_rest_gateway
+```
 
-로그 경로를 바꾸려면 `WORKHELPER_LOG_HOME` 환경 변수를 설정합니다. 기본 경로는 `D:/logs/app`입니다.
+| 옵션 | 기본값 | 설명 |
+|---|---|---|
+| `PLC_IP` | `127.0.0.1` | PLC 게이트웨이 IP |
+| `PLC_PORT` | `5000` | PLC 게이트웨이 포트 |
+| `PLC_MID_PORT` | `8123,8129` | 클라이언트 요청을 받을 포트 목록 |
+| `WRITEABLE_IP` | `127.0.0.1,10.166.134.238,10.166.134.237,10.166.134.239` | WRITE 를 PLC 로 전달할 클라이언트 IP 목록 |
+| `RANGEALIAS` | `READ_FLAG` | 변경 이력 큐 대상 RANGEALIAS 목록 |
+
+옵션은 `-e` 또는 이미지 이름 뒤의 프로그램 인자(`--PLC_IP=...`)로 넘깁니다. 지정하지 않으면 기본값이 쓰입니다.
+기본값은 `src/main/resources/application-dev.properties` 에 있습니다.
+
+> 컨테이너 안의 `127.0.0.1` 은 컨테이너 자신입니다. 같은 PC 의 게이트웨이는 `PLC_IP=host.docker.internal` 로 지정합니다.
+
+## 문서
+
+실행 옵션, plc.ini, API 는 [USAGE.md](USAGE.md) (또는 [USAGE.html](USAGE.html)) 를 참고하세요.

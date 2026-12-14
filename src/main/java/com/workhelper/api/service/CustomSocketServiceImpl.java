@@ -66,7 +66,7 @@ public class CustomSocketServiceImpl extends SocketService {
         }else if("REQ_CLIENT".equals(dto.getLoopGrp())){
                 SocketVo sockets = SocketVo.builder()
                         .loopGrp(dto.getLoopGrp())
-                        .skId("CLIENT_"+plcReqIp)
+                        .skId("REQ_CLIENT")
                         .skIp(plcReqIp)
                         .skPort(plcReqPort)
                         .useYn("Y")

@@ -20,14 +20,15 @@ public class ActionRegistry {
     private final Map<String, Function<ReciveDto, Object>> registry = new HashMap<>(); // 비즈니스로직 전용
     private final Map<String, Function<SocketEventVo, Object>> eventRegistry = new HashMap<>(); // 이벤트 전용
     private final Map<String, Function<ScheduleVo, Object>> schRegistry = new HashMap<>(); // 스케줄 전용
+    ApplicationContext cxt;
     Logger logger = LoggerFactory.getLogger(ActionRegistry.class);
 
-    public ActionRegistry() {
+    public ActionRegistry(ApplicationContext cxt) {
+        this.cxt = cxt;
         init();
     }
 
     public void init() {
-        ApplicationContext cxt = AppContextProvider.getContext();
         // Spring 컨텍스트의 모든 빈을 순회
         cxt.getBeansOfType(Object.class).forEach((beanName, bean) -> {
             // 각 빈의 메서드 중 @BzHandler 달린 것만 등록

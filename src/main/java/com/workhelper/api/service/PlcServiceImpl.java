@@ -34,12 +34,12 @@ public class PlcServiceImpl implements PlcService {
     Map<String, List<Map<String, String>>> alias;
     String plcIp;
     Set<String> acceptIp;
+    Set<String> targetRanges;
     int plcPort;
 
     Map<String, CachingDto> cachingMap = new ConcurrentHashMap<>(); // 메인 캐싱
     private static final int MAX_PENDING_FLAGS = 3;
     private final Map<String, ArrayBlockingQueue<CachingDto>> pendingFlags = new ConcurrentHashMap<>();// 서브 캐싱
-    private static final Set<String> QUE_FLAGS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("READ_FLAG")));
     // 서브 캐시 변경 감지용: key(plcAlias+rangeAlias)별로 마지막에 큐에 넣은 데이터
     private final Map<String, byte[]> lastFlagData = new ConcurrentHashMap<>();
 
@@ -48,14 +48,17 @@ public class PlcServiceImpl implements PlcService {
             @Value("${plc.request.ip}") String plcIp
             , @Value("${plc.request.port}") int plcPort
             , @Value("${plc.write.accept.ip}") Set<String> acceptIp
+            , @Value("${plc.que.rangealias}") Set<String> targetRanges
     ) throws IOException {
         this.plcIp = plcIp;
         this.plcPort = plcPort;
         this.acceptIp = acceptIp;
+        this.targetRanges = targetRanges;
         alias = IniConfig.loadFromWorkDir("plc.ini").getRangesByGroup();
         log.info("PlcServiceImpl acceptIp:{}", this.acceptIp);
         log.info("PlcServiceImpl plcIp:{}", this.plcIp);
         log.info("PlcServiceImpl plcPort:{}", this.plcPort);
+        log.info("PlcServiceImpl targetRanges:{}", this.targetRanges);
 //        log.info("[diag] env PLC_IP=[{}], sysprop PLC_IP=[{}]", System.getenv("PLC_IP"), System.getProperty("PLC_IP"));
 //        log.info("[diag] env PLC_REQUEST_IP=[{}], sysprop PLC_REQUEST_IP=[{}]", System.getenv("PLC_REQUEST_IP"), System.getProperty("PLC_REQUEST_IP"));
         log.info("PlcServiceImpl ini:{} ", alias);
@@ -92,7 +95,7 @@ public class PlcServiceImpl implements PlcService {
             }
 
             // 캐싱 대상 플래그를  다른 클라이언트로 재전달
-            if (QUE_FLAGS.contains(rangeAlias) && !acceptIp.contains(ip) && rsltData != null) {
+            if (targetRanges.contains(rangeAlias) && !acceptIp.contains(ip) && rsltData != null) {
                 byte[] data = null;
                 ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(rangeAlias);
                 if (queue != null) {
@@ -194,7 +197,7 @@ public class PlcServiceImpl implements PlcService {
         String length = alias[3];
         String key = plcAlias + rangeAlias + pos + length;
 
-        if (!QUE_FLAGS.contains(rangeAlias)) {
+        if (!targetRanges.contains(rangeAlias)) {
             return;
         }
 

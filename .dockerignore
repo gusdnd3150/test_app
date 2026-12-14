@@ -1,0 +1,13 @@
+.git
+.idea
+*.iml
+target
+log
+logs
+*.mv.db
+*.lock.db
+*.trace.db
+core.db
+USAGE.html
+.gradle
+build

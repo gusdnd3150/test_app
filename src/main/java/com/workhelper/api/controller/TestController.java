@@ -102,6 +102,7 @@ public class TestController {
     @SchHandler("schPlcRequest")
     public void schPlcRequest(ScheduleVo sch) {
         try {
+            //log.info("schPlcRequest [alias] :: tt={}");
             plcService.scheduleRequest();
         } catch (Exception e) {
             log.error("schPlcRequest exception :: {}", e);

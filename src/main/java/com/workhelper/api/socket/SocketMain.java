@@ -13,6 +13,8 @@ import io.netty.channel.pool.FixedChannelPool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -24,7 +26,7 @@ import java.util.stream.Collectors;
 @Component
 public class SocketMain {
 
-    public static final ActionRegistry actionRegistry = new ActionRegistry(); // BZ 메서드 집합
+    public static ActionRegistry actionRegistry; // BZ 메서드 집합
     public static boolean isRunSocket = false;
     private final BlockingQueue<SocketLoopVo> socketQueue = new LinkedBlockingQueue<>();
     public static final Map<String, Protocol> protocolMap = new ConcurrentHashMap<>();
@@ -41,7 +43,8 @@ public class SocketMain {
 	String  pkgId;
     SocketService socketService;
 
-    public SocketMain(SocketServiceFactory socketFactory, @Value("${pkg.id}") String pkgId){
+    public SocketMain(SocketServiceFactory socketFactory, @Value("${pkg.id}") String pkgId, ApplicationContext ctx){
+        actionRegistry = new ActionRegistry(ctx);
         this.socketService = socketFactory.get("customSocketService");
         logger.info("SocketMain SocketService = {}", socketService.getClass().getName());
         this.pkgId= pkgId;

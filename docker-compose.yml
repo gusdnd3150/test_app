@@ -1,0 +1,18 @@
+name: plc_rest_gateway
+
+services:
+  plc_rest_gateway:
+    build: .
+    image: plc_rest_gateway
+    container_name: plc_rest_gateway
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+    # 값은 직접 수정하거나, 실행하는 쉘의 환경변수로 덮어쓴다.  예) $env:PLC_IP="192.168.0.121"; docker compose up -d
+    environment:
+      PLC_IP: ${PLC_IP:-192.168.0.195}
+      PLC_PORT: ${PLC_PORT:-5000}
+      PLC_MID_PORT: ${PLC_MID_PORT:-8123}   # 바꾸면 위 ports 도 맞출 것 , # 쉽표기준 n개
+      WRITEABLE_IP: ${WRITEABLE_IP:-127.0.0.1,10.166.134.238,10.166.134.237,10.166.134.239,192.168.0.195} # 쉽표기준 n개
+      RANGEALIAS: ${RANGEALIAS:-READ_FLAG} # 쉽표기준 n개
+    # 같은 PC 의 게이트웨이에 붙을 때 PLC_IP=host.docker.internal 사용 (리눅스 호스트용 매핑)
