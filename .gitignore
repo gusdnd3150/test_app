@@ -1,6 +1,8 @@
 HELP.md
 target/
 logs/
+log/
+LOG_DIR_IS_UNDEFINED/
 .gradle/
 !**/src/main/**/target/
 !**/src/test/**/target/

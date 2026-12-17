@@ -33,8 +33,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * as-is PLC 파싱 로직 데체 컨트롤러
- * @author Administrator
- *
+ * 라인 시그널, cts 바코드 처리
  */
 @Component
 public class PlcTempController {
@@ -46,14 +45,8 @@ public class PlcTempController {
 
 	ScheduledThreadPoolExecutor lineSch = new ScheduledThreadPoolExecutor(1); // 풀 고정을 위해
 	ScheduledThreadPoolExecutor barcodeSch = new ScheduledThreadPoolExecutor(1);
-
-	//String httpUrl = "http://127.0.0.1:8800";
-	@Value("${plc.http.url}")
-	String httpUrl;
-
-	String method = "POST";
-	String contentTy ="application/x-www-form-urlencoded";
 	String cacheLineSig = "";
+
 	SMap<String,Object> cacheLineSigMap = new SMap<>();
 	SMap<String,Object> writeMap = new SMap<>();
 	SMap<String,Object> barcodeFlag = new SMap<>();
@@ -171,17 +164,6 @@ public class PlcTempController {
 		aspl.put("LENGTH", 1);
 		linePlcList.add(aspl);
 
-//		SMap<String,Object> okempty = new SMap<>();
-//		okempty.put("PLCALIAS", "LINE_PLC");
-//		okempty.put("RANGEALIAS", "OKEMTY_CD");
-//		okempty.put("COMMAND", "READ");
-//		okempty.put("SIG_TY", "LINE");
-//		okempty.put("MAPP_CD", "LINE_OKEMTY_CD");
-//		okempty.put("POS", 0);
-//		okempty.put("LENGTH", 1);
-//		linePlcList.add(okempty);
-
-
 
 		barcodeFlag.put("PLCALIAS", "CTS_BCD");
 		barcodeFlag.put("RANGEALIAS", "READ_FLAG");
@@ -210,51 +192,44 @@ public class PlcTempController {
 		writeMap.put("ASYNC", "TRUE"); // 고정
 
 
-        boolean readBcd = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.read.bcd", Boolean.class);
-        boolean readLine = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.read.line", Boolean.class);
-        String httpUrl = AppContextProvider.getContext().getEnvironment().getRequiredProperty("plc.http.url");
-        logger.info("DemoApplication start flags :: readBcd={}, readLine={}, httpUrl={}",readBcd,readLine,httpUrl);
+		barcodeSch.scheduleWithFixedDelay(()->{
+			readBarcodePlcData(new SMap<>());
+		},5,1,TimeUnit.SECONDS);
 
-		if(readBcd){
-			barcodeSch.scheduleWithFixedDelay(()->{
-				readBarcodePlcData(new SMap<>());
-			},5,1, TimeUnit.SECONDS);
-		}
+		lineSch.scheduleWithFixedDelay(()->{
+			readLinePlcData(aspl);
+		},5,1,TimeUnit.SECONDS);
 
-		if(readLine){
-			lineSch.scheduleWithFixedDelay(()->{
-				readLinePlcData(aspl);
-			},5,1,TimeUnit.SECONDS);
-		}
 	}
 
 
 	public SMap<String,Object> readBarcodePlcData(SMap<String,Object> sMap){
 		String sigs = "";
 		try {
-			StringBuffer responseFlag = callRestApi(httpUrl,method,contentTy,barcodeFlag);
+			StringBuffer responseFlag = TempUtils.callRestApi(barcodeFlag);
 			if(responseFlag == null) {
 				return null;
 			}
 
 			String baseStr = responseFlag.toString().replace("[DONE]","");
 			byte[] totalBt = Base64.getDecoder().decode(baseStr);
+
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
 
-//			logger.info("barcode flag totalBytes:{}, binary:{}",bytesToDecimalString(totalBt),toBinaryString(totalBt));
-
 			if(flag != 0) {
-//			if(true) { // 로그 수집을 위해
-				//logger.info("read barcode data");;
-				StringBuffer responseBody = callRestApi(httpUrl,method,contentTy,barcodeData);
+				logger.info("read barcode data");;
+				StringBuffer responseBody = TempUtils.callRestApi(barcodeData);
 				String baseStr2 = responseBody.toString().replace("[DONE]","");
 				byte[] totalBtBody = Base64.getDecoder().decode(baseStr2);
 
 				SMap<String, Object> bodyData = parseBarcode(totalBtBody);
 				logger.info("readBarcodePlcData barcode data :: {}",bodyData);
 				if(bodyData != null) {
-					logger.info("read barcode data ::: {}",bodyData);;
-					//plcController.reciveRevBarcodeBody(bodyData);
+					try {
+						//plcController.reciveRevBarcodeBody(bodyData);
+					} catch (Exception e) {
+						// TODO: handle exception
+					}
 				}
 
 				SMap<String,Object> write = (SMap<String, Object>) writeMap.clone();
@@ -262,8 +237,8 @@ public class PlcTempController {
 				write.put("PLCALIAS", barcodeFlag.getString("PLCALIAS"));
 				write.put("RANGEALIAS", barcodeFlag.getString("RANGEALIAS"));
 				write.put("VALUEARRAY", Base64.getEncoder().encodeToString(returnBytes));
-				String writeRes = callRestApi(httpUrl,method,contentTy,write).toString();
-				logger.info("writeRes :: {}",writeRes);;
+				String writeRes = TempUtils.callRestApi(write).toString();
+				logger.info("writeRes :: {}",writeRes);
 			}
 		} catch (Exception e) {
 			logger.error("readBarcodePlcData exception :: {}",e);
@@ -280,7 +255,7 @@ public class PlcTempController {
 				try {
 					if(plc.getString("COMMAND").equals("READ")) {
 						plc.put("ASYNC", "TRUE");
-						StringBuffer response = callRestApi(httpUrl,method,contentTy,plc);
+						StringBuffer response = TempUtils.callRestApi(plc);
 						if(response == null) {
 							sigs += "8"; // 에러를 의미
 							continue;
@@ -300,8 +275,10 @@ public class PlcTempController {
 
 			if(sigs.contains("8")){// 요청 실패가 포함될 경우 무시
 				logger.info("sigs :: {},  cacheLineSig :: {},",sigs,cacheLineSig);
+				return null;
+			}
 
-			}else if("".equals(cacheLineSig)) { // 최초 접속시
+			if("".equals(cacheLineSig)) { // 최초 접속시
 				cacheLineSig = sigs;
 				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
@@ -311,6 +288,8 @@ public class PlcTempController {
 				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
 			}
+
+
 		} catch (Exception e) {
 			logger.error("readPlcData schedule exception :: {}",e);;
 		}
@@ -328,10 +307,10 @@ public class PlcTempController {
 		try {
 			int sig = (totalBytes[1] >> 5) & 1;   // 오른쪽부터 5번째 bit 자리 0 or 1
 			String lineSignal = Integer.toString(sig);
-			//logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
+			///logger.info("rangeAlias:{}, line signal:{}, totalBytes:{}, binary:{}",rangeAlias,lineSignal,bytesToDecimalString(totalBytes),toBinaryString(totalBytes));
 			return lineSignal;
 		} catch (Exception e) {
-			logger.info("rangeAlias:{}, totalBytes:{}, line signal parsing fail :{}",rangeAlias,bytesToDecimalString(totalBytes));
+			logger.info("rangeAlias:{}, totalBytes:{}, line signal parsing fail :{}",rangeAlias,TempUtils.bytesToDecimalString(totalBytes));
 		}
 		return "0";
 	}
@@ -344,7 +323,7 @@ public class PlcTempController {
 		        throw new IllegalArgumentException("D1000~D1032 응답은 66바이트여야 합니다.");
 		    }
 
-		    logger.info("barcode data totalBytes:{}, binary:{}",bytesToDecimalString(data),toBinaryString(data));
+		    logger.info("barcode data totalBytes:{}, binary:{}",TempUtils.bytesToDecimalString(data),TempUtils.toBinaryString(data));
 
 		    // D1001~D1005: AS-IS와 동일하게 워드마다 두 바이트를 교환
 		    byte[] bodyBytes = new byte[10];
@@ -357,11 +336,11 @@ public class PlcTempController {
 		    SMap<String, Object> result = new SMap<>();
 
 		    // D1000: 16진수 마지막 한 자리
-		    result.put("LS_RSLT", hexWord(data, 1000).substring(3));
+		    result.put("LS_RSLT", TempUtils.hexWord(data, 1000).substring(3));
 		    result.put("BODY_NO", new String(bodyBytes, StandardCharsets.ISO_8859_1));
-		    result.put("OCCR_DTM", "20"+ hexWord(data, 1006)+ hexWord(data, 1007)+ hexWord(data, 1008));
-		    result.put("LS_SIGNAL", hexWord(data, 1009)); // 현재 코어에서 미사용
-		    result.put("PHOTO_SEN", hexWord(data, 1010)); // 현재 코어에서 미사용
+		    result.put("OCCR_DTM", "20"+ TempUtils.hexWord(data, 1006)+ TempUtils.hexWord(data, 1007)+ TempUtils.hexWord(data, 1008));
+		    result.put("LS_SIGNAL", TempUtils.hexWord(data, 1009)); // 현재 코어에서 미사용
+		    result.put("PHOTO_SEN", TempUtils.hexWord(data, 1010)); // 현재 코어에서 미사용
 		    // LS_RSLT[1] , BODY_NO[10] , OCCR_DTM[14] , LS_SIGNAL[4] , PHOTO_SEN[4]
 		    return result;
 		} catch (Exception e) {
@@ -371,82 +350,5 @@ public class PlcTempController {
 		return null;
 	}
 
-	private String hexWord(byte[] data, int address) {
-		// 워드마다 두 바이트를 뒤집는 코드는 AS-IS 의 코드임. 차체번호 파싱을 재현한 것
-		// 배열에서 지정한 주소의 워드를 16진수 4자리로 반환
-	    int offset = (address - 1000) * 2;
-	    int word = ((data[offset] & 0xFF) << 8) | (data[offset + 1] & 0xFF);
-	    return String.format(Locale.ROOT, "%04X", word);
-	}
-
-
-	public StringBuffer callRestApi(String strUrl, String requestMethod, String contentType, SMap<String, Object> params) throws Exception {
-        if (params == null || params.isEmpty()) {
-            return null;
-        }
-        StringJoiner urls = new StringJoiner("&");
-
-        for (Map.Entry<String, Object> entry : params.entrySet()) {
-            Object value = entry.getValue();
-            if (value == null) {
-                continue;
-            }
-            String key = entry.getKey();
-            urls.add(key + "=" + String.valueOf(value));
-        }
-
-        //logger.info("test:: {}",urls.toString());
-
-        return callRestApi(strUrl, requestMethod, contentType, urls.toString());
-    }
-
-	public StringBuffer callRestApi(String strUrl, String requestMethod, String contentType, String requestParam) throws Exception {
-        try {
-            URL url = new URL(strUrl);
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod(requestMethod);
-            connection.setConnectTimeout(199);
-            connection.setReadTimeout(900);
-            connection.setRequestProperty("content-type", contentType);
-            connection.setDoOutput(true);
-
-            BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(connection.getOutputStream()));
-            //logger.info("callRestApi requestParam ={}",requestParam);
-            bw.write(requestParam);
-            bw.flush();
-            bw.close();
-
-            StringBuffer stringBuffer = new StringBuffer();
-            String inputLine;
-            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            while ((inputLine = bufferedReader.readLine()) != null) {
-                stringBuffer.append(inputLine);
-            }
-            bufferedReader.close();
-            connection.disconnect();
-            return stringBuffer;
-        } catch (Exception e) {
-            logger.error("callRestApi Exception:: {}",e);
-        }
-        return null;
-    }
-
-
-	 public String bytesToDecimalString(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) {
-            sb.append(b & 0xFF).append(" ");
-        }
-        return sb.toString();
-    }
-
-	 public String toBinaryString(byte[] bytes) {
-		    StringBuilder sb = new StringBuilder();
-		    for (int i = 0; i < bytes.length; i++) {
-		        if (i > 0) sb.append(' ');
-		        sb.append(String.format("%8s", Integer.toBinaryString(bytes[i] & 0xFF)).replace(' ', '0'));
-		    }
-		    return sb.toString();
-		}
 
 }
