@@ -16,13 +16,15 @@ import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -94,10 +96,11 @@ public class PlcServiceImpl implements PlcService {
                 }
             }
 
+            String cachingKey = String.join(":",plcAlias,rangeAlias);
             // 캐싱 대상 플래그를  다른 클라이언트로 재전달
-            if (targetRanges.contains(rangeAlias) && !acceptIp.contains(ip) && rsltData != null) {
+            if (targetRanges.contains(cachingKey) && !acceptIp.contains(ip) && rsltData != null) {
                 byte[] data = null;
-                ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(rangeAlias);
+                ArrayBlockingQueue<CachingDto> queue = pendingFlags.get(cachingKey);
                 if (queue != null) {
                     synchronized (queue) {
                         CachingDto dto;
@@ -197,12 +200,13 @@ public class PlcServiceImpl implements PlcService {
         String length = alias[3];
         String key = plcAlias + rangeAlias + pos + length;
 
-        if (!targetRanges.contains(rangeAlias)) {
+        String cachingKey = String.join(":",plcAlias,rangeAlias);
+        if (!targetRanges.contains(cachingKey)) {
             return;
         }
 
         byte[] incomingData = request.getTotalBytes();
-        ArrayBlockingQueue<CachingDto> queue = pendingFlags.computeIfAbsent(rangeAlias, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
+        ArrayBlockingQueue<CachingDto> queue = pendingFlags.computeIfAbsent(cachingKey, k -> new ArrayBlockingQueue<>(MAX_PENDING_FLAGS));
 
         synchronized (queue) {
             // 직전에 넣은 데이터와 같으면 저장하지 않음

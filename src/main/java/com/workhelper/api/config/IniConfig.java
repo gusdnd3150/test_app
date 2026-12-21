@@ -28,7 +28,8 @@ public class IniConfig {
         if (!Files.exists(iniPath)) {
             throw new FileNotFoundException("INI 파일 없음: " + iniPath.toAbsolutePath());
         }
-        return load(iniPath, StandardCharsets.UTF_8); // 메모장 ANSI 저장이면 Charset.forName("MS949")
+//        return load(iniPath, StandardCharsets.UTF_8); // 메모장 ANSI 저장이면 Charset.forName("MS949")
+        return load(iniPath, Charset.forName("MS949")); // 메모장 ANSI 저장이면
     }
 
     /**

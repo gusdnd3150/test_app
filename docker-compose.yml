@@ -10,8 +10,8 @@ services:
       - "8123:8123"
     # 값은 직접 수정하거나, 실행하는 쉘의 환경변수로 덮어쓴다.  예) $env:PLC_IP="192.168.0.121"; docker compose up -d
     environment:
-      PLC_IP: ${PLC_IP:-192.168.0.195} # PlcMiddleware 요청아이피
+      PLC_IP: ${PLC_IP:-10.166.134.238} # PlcMiddleware 요청아이피
       PLC_PORT: ${PLC_PORT:-5000} # PlcMiddleware 요청포트
       PLC_MID_PORT: ${PLC_MID_PORT:-8123}   # as-is,MSA 에서 요청할 포트 (단일 포트, 바꾸면 위 ports 도 맞출 것)
       WRITEABLE_IP: ${WRITEABLE_IP:-127.0.0.1,192.168.0.195,192.168.127.1,10.166.134.238,10.166.134.237,10.166.134.239} # write 허용 아이피
-      RANGEALIAS: ${RANGEALIAS:-READ_FLAG} # 플래그경합 대상 rangealias (쉽표기준 n개)
+      RANGEALIAS: ${RANGEALIAS:-CTS_BCD:READ_FLAG,CS_MAIN:CSMA_SIG,CS_MAIN:CSHI_SIG,CS_MAIN:CSHC_SIG,AL_MAIN:CARIN_SIG,AL_SUB1:DONE_SIG,AL_SUB1:RSLT_FLAG,AL_SUB2:DONE_SIG,AL_SUB2:RSLT_FLAG,AL_SUB3:DONE_SIG,AL_SUB3:RSLT_FLAG,AL_SUB4:DONE_SIG,AL_SUB4:RSLT_FLAG,AL_SUB5:DONE_SIG,AL_SUB5:RSLT_FLAG,AL_SUB6:DONE_SIG,AL_SUB6:RSLT_FLAG} # 플래그경합 대상 rangealias (쉽표기준 n개)
