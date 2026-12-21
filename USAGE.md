@@ -3,8 +3,8 @@
 클라이언트의 PLC 읽기/쓰기 HTTP 요청을 받아 PLC 게이트웨이로 전달하는 중계 서버입니다.
 주기적으로 PLC 값을 읽어 캐싱해 두고, 읽기 요청에는 캐시 값을 우선 응답하여 PLC 부하를 줄입니다.
 
-- Java 21 / Spring Boot 3.5.12 / Netty 4.1 (웹 서버 없이 `WebApplicationType.NONE` 으로 기동)
-- **Docker 이미지로 빌드·실행합니다.** 로컬에 JDK / Gradle 이 없어도 됩니다.
+- Java 1.8 / Spring Boot 2.7.18 / Netty 4.1 (웹 서버 없이 `WebApplicationType.NONE` 으로 기동)
+- **Docker 이미지로 빌드·실행합니다.** 로컬에 JDK / Maven 이 없어도 됩니다.
 - **DB 를 사용하지 않습니다.** 소켓·스케줄 구성은 코드(`CustomSocketServiceImpl`)에 고정되어 있고, 주소/포트는 컨테이너 실행 옵션으로 받습니다.
 - PLC 읽기 대상은 `plc.ini` 에 정의합니다.
 
@@ -47,14 +47,14 @@
 
 ## 3. 이미지 빌드
 
-저장소 루트(Dockerfile 이 있는 폴더)에서 실행합니다. Gradle 빌드(`./gradlew bootJar`)는 컨테이너 안에서 수행됩니다.
+저장소 루트(Dockerfile 이 있는 폴더)에서 실행합니다. Maven 빌드(`mvn package`)는 컨테이너 안에서 수행됩니다.
 
 ```powershell
 docker build -t spas_plc_http_gw .
 ```
 
-- 처음 빌드할 때는 Gradle 과 의존성을 내려받느라 시간이 걸립니다. `build.gradle` / `settings/libs.versions.toml` 이 바뀌지 않으면 다음 빌드부터는 캐시를 재사용합니다.
-- 의존성 버전은 `settings/libs.versions.toml` 에서 관리합니다.
+- 처음 빌드할 때는 Maven 의존성을 내려받느라 시간이 걸립니다. `pom.xml` 이 바뀌지 않으면 다음 빌드부터는 캐시를 재사용합니다.
+- 의존성 버전은 `pom.xml` 에서 관리합니다.
 - 이미지에는 **실행 옵션 값이 들어 있지 않습니다.** 값은 컨테이너를 띄울 때 넘깁니다. ([4장](#4-실행))
 - 소스나 `plc.ini` 를 바꾸면 다시 빌드합니다. (`plc.ini` 만 바꿀 때는 [4.4](#44-주의-사항) 의 마운트 방식도 가능)
 

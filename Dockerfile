@@ -1,20 +1,16 @@
 # ---------- build ----------
-FROM eclipse-temurin:21-jdk AS build
+FROM maven:3.8.8-eclipse-temurin-8 AS build
 WORKDIR /src
 
-# Gradle wrapper + 빌드 스크립트만 먼저 복사해 의존성 캐시 (빌드 파일이 안 바뀌면 재사용)
-COPY gradlew settings.gradle build.gradle ./
-COPY gradle ./gradle
-COPY settings/libs.versions.toml ./settings/
-# Windows 에서 CRLF 로 체크아웃된 경우 대비
-RUN sed -i 's/\r$//' gradlew && chmod +x gradlew \
- && ./gradlew --no-daemon -q dependencies > /dev/null
+# pom.xml 만 먼저 복사해 의존성 캐시 (pom.xml 이 안 바뀌면 재사용)
+COPY pom.xml ./
+RUN mvn -B -q dependency:go-offline
 
 COPY src ./src
-RUN ./gradlew --no-daemon -q bootJar
+RUN mvn -B -q -DskipTests package
 
 # ---------- runtime ----------
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:8-jre
 WORKDIR /app
 
 # PLC_IP, PLC_PORT, PLC_MID_PORT, WRITEABLE_IP, RANGEALIAS 는 이미지에 넣지 않는다.
@@ -22,7 +18,7 @@ WORKDIR /app
 ENV TZ=Asia/Seoul \
     JAVA_OPTS=""
 
-COPY --from=build /src/build/libs/plc_rest_gateway.jar app.jar
+COPY --from=build /src/target/plc_rest_gateway.jar app.jar
 # IniConfig가 작업 디렉터리(user.dir = /app)에서 읽는다
 COPY plc.ini .
 

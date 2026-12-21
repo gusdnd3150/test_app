@@ -3,10 +3,10 @@
 클라이언트의 PLC 읽기/쓰기 HTTP 요청을 받아 PLC 게이트웨이로 전달하는 중계 서버입니다.
 PLC 값을 500ms 주기로 읽어 캐싱해 두고, 읽기 요청에는 캐시 값을 우선 응답합니다.
 
-- Java 21 / Spring Boot 3.5.12 / Netty 4.1 / Gradle 8.14 (버전은 `settings/libs.versions.toml`)
+- Java 1.8 / Spring Boot 2.7.18 / Netty 4.1 / Maven (버전은 `pom.xml`)
 - DB 없음. 소켓·스케줄 구성은 코드에 고정, 주소/포트는 실행 옵션으로 받음
 - PLC 읽기 대상은 `plc.ini` 에 정의
-- Docker 이미지로 빌드·실행 (로컬 JDK / Gradle 불필요)
+- Docker 이미지로 빌드·실행 (로컬 JDK / Maven 불필요)
 
 ## 빌드
 
