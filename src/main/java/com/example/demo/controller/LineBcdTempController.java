@@ -8,24 +8,26 @@ import java.io.OutputStreamWriter;
 import java.net.BindException;
 import java.net.HttpURLConnection;
 import java.net.URL;
-
+import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
-
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
-import com.example.demo.conf.AppContextProvider;
 import com.example.demo.dto.SMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -34,26 +36,28 @@ import org.springframework.stereotype.Component;
 /**
  * as-is PLC 파싱 로직 데체 컨트롤러
  * 라인 시그널, cts 바코드 처리
+ * @author Administrator
+ *
  */
 @Component
-public class PlcTempController {
-	private static final Logger logger = LoggerFactory.getLogger(PlcTempController.class);
-
+public class LineBcdTempController {
+	private static final Logger logger = LoggerFactory.getLogger(LineBcdTempController.class);
+	
 //	@Autowired InitManager initManager;
 //	@Autowired SendHandler sendHandler;
 //	@Autowired PlcController plcController;
-
+	
 	ScheduledThreadPoolExecutor lineSch = new ScheduledThreadPoolExecutor(1); // 풀 고정을 위해
 	ScheduledThreadPoolExecutor barcodeSch = new ScheduledThreadPoolExecutor(1);
 	String cacheLineSig = "";
-
+	
 	SMap<String,Object> cacheLineSigMap = new SMap<>();
 	SMap<String,Object> writeMap = new SMap<>();
 	SMap<String,Object> barcodeFlag = new SMap<>();
 	SMap<String,Object> barcodeData = new SMap<>();
 	List<SMap<String,Object>> linePlcList = new ArrayList<>();
-
-	public PlcTempController(){
+	
+	public LineBcdTempController(){
 		SMap<String,Object> soliCd = new SMap<>();
 		soliCd.put("PLCALIAS", "LINE_PLC");
 		soliCd.put("RANGEALIAS", "OFF_SOLI_CD");
@@ -63,7 +67,7 @@ public class PlcTempController {
 		soliCd.put("POS", 0);
 		soliCd.put("LENGTH", 1);
 		linePlcList.add(soliCd);
-
+		
 		SMap<String,Object> cs1l = new SMap<>();
 		cs1l.put("PLCALIAS", "LINE_PLC");
 		cs1l.put("RANGEALIAS", "CS1L_CD");
@@ -73,7 +77,7 @@ public class PlcTempController {
 		cs1l.put("POS", 0);
 		cs1l.put("LENGTH", 1);
 		linePlcList.add(cs1l);
-
+		
 		SMap<String,Object> cs2l = new SMap<>();
 		cs2l.put("PLCALIAS", "LINE_PLC");
 		cs2l.put("RANGEALIAS", "CS2L_CD");
@@ -83,7 +87,7 @@ public class PlcTempController {
 		cs2l.put("POS", 0);
 		cs2l.put("LENGTH", 1);
 		linePlcList.add(cs2l);
-
+		
 		SMap<String,Object> cs3l = new SMap<>();
 		cs3l.put("PLCALIAS", "LINE_PLC");
 		cs3l.put("RANGEALIAS", "CS3L_CD");
@@ -93,7 +97,7 @@ public class PlcTempController {
 		cs3l.put("POS", 0);
 		cs3l.put("LENGTH", 1);
 		linePlcList.add(cs3l);
-
+		
 		SMap<String,Object> cshl = new SMap<>();
 		cshl.put("PLCALIAS", "LINE_PLC");
 		cshl.put("RANGEALIAS", "CSHL_CD");
@@ -103,7 +107,7 @@ public class PlcTempController {
 		cshl.put("POS", 0);
 		cshl.put("LENGTH", 1);
 		linePlcList.add(cshl);
-
+		
 		SMap<String,Object> wate = new SMap<>();
 		wate.put("PLCALIAS", "LINE_PLC");
 		wate.put("RANGEALIAS", "OFF_WATE_CD");
@@ -113,7 +117,7 @@ public class PlcTempController {
 		wate.put("POS", 0);
 		wate.put("LENGTH", 1);
 		linePlcList.add(wate);
-
+		
 		SMap<String,Object> trim = new SMap<>();
 		trim.put("PLCALIAS", "LINE_PLC");
 		trim.put("RANGEALIAS", "TRML_CD");
@@ -123,7 +127,7 @@ public class PlcTempController {
 		trim.put("POS", 0);
 		trim.put("LENGTH", 1);
 		linePlcList.add(trim);
-
+		
 		SMap<String,Object> fin1 = new SMap<>();
 		fin1.put("PLCALIAS", "LINE_PLC");
 		fin1.put("RANGEALIAS", "FIN1_CD");
@@ -133,7 +137,7 @@ public class PlcTempController {
 		fin1.put("POS", 0);
 		fin1.put("LENGTH", 1);
 		linePlcList.add(fin1);
-
+		
 		SMap<String,Object> fin2 = new SMap<>();
 		fin2.put("PLCALIAS", "LINE_PLC");
 		fin2.put("RANGEALIAS", "FIN2_CD");
@@ -143,7 +147,7 @@ public class PlcTempController {
 		fin2.put("POS", 0);
 		fin2.put("LENGTH", 1);
 		linePlcList.add(fin2);
-
+		
 		SMap<String,Object> ok = new SMap<>();
 		ok.put("PLCALIAS", "LINE_PLC");
 		ok.put("RANGEALIAS", "OKLN_CD");
@@ -153,7 +157,7 @@ public class PlcTempController {
 		ok.put("POS", 0);
 		ok.put("LENGTH", 1);
 		linePlcList.add(ok);
-
+		
 		SMap<String,Object> aspl = new SMap<>();
 		aspl.put("PLCALIAS", "LINE_PLC");
 		aspl.put("RANGEALIAS", "ASPL_CD");
@@ -163,8 +167,8 @@ public class PlcTempController {
 		aspl.put("POS", 0);
 		aspl.put("LENGTH", 1);
 		linePlcList.add(aspl);
-
-
+		
+		
 		barcodeFlag.put("PLCALIAS", "CTS_BCD");
 		barcodeFlag.put("RANGEALIAS", "READ_FLAG");
 		barcodeFlag.put("COMMAND", "READ");
@@ -173,7 +177,7 @@ public class PlcTempController {
 		barcodeFlag.put("POS", 0);
 		barcodeFlag.put("LENGTH", 1);
 		barcodeFlag.put("ASYNC", "TRUE");
-
+		
 		barcodeData.put("PLCALIAS", "CTS_BCD");
 		barcodeData.put("RANGEALIAS", "DATA_BODY");
 		barcodeData.put("COMMAND", "READ");
@@ -182,7 +186,7 @@ public class PlcTempController {
 		barcodeData.put("POS", 0);
 		barcodeData.put("LENGTH", 33);
 		barcodeData.put("ASYNC", "TRUE");
-
+		
 		// 라이트 파라미터 공통처리
 		writeMap.put("PLCALIAS", "");
 		writeMap.put("RANGEALIAS", "");
@@ -190,19 +194,19 @@ public class PlcTempController {
 		writeMap.put("POS", 0); // 고정
 		writeMap.put("COMMAND", "WRITE"); // 고정
 		writeMap.put("ASYNC", "TRUE"); // 고정
-
-
+		
+		
 		barcodeSch.scheduleWithFixedDelay(()->{
 			readBarcodePlcData(new SMap<>());
 		},5,1,TimeUnit.SECONDS);
-
+		
 		lineSch.scheduleWithFixedDelay(()->{
 			readLinePlcData(aspl);
 		},5,1,TimeUnit.SECONDS);
-
+		
 	}
-
-
+	
+	
 	public SMap<String,Object> readBarcodePlcData(SMap<String,Object> sMap){
 		String sigs = "";
 		try {
@@ -210,18 +214,18 @@ public class PlcTempController {
 			if(responseFlag == null) {
 				return null;
 			}
-
+			
 			String baseStr = responseFlag.toString().replace("[DONE]","");
 			byte[] totalBt = Base64.getDecoder().decode(baseStr);
-
+			
 			short flag = ByteBuffer.wrap(totalBt).order(ByteOrder.BIG_ENDIAN).getShort();
-
+			
 			if(flag != 0) {
 				logger.info("read barcode data");;
 				StringBuffer responseBody = TempUtils.callRestApi(barcodeData);
 				String baseStr2 = responseBody.toString().replace("[DONE]","");
 				byte[] totalBtBody = Base64.getDecoder().decode(baseStr2);
-
+				 
 				SMap<String, Object> bodyData = parseBarcode(totalBtBody);
 				logger.info("readBarcodePlcData barcode data :: {}",bodyData);
 				if(bodyData != null) {
@@ -231,7 +235,7 @@ public class PlcTempController {
 						// TODO: handle exception
 					}
 				}
-
+				
 				SMap<String,Object> write = (SMap<String, Object>) writeMap.clone();
 				byte[] returnBytes  = {0x00, 0x00};
 				write.put("PLCALIAS", barcodeFlag.getString("PLCALIAS"));
@@ -245,8 +249,8 @@ public class PlcTempController {
 		}
 		return null;
 	}
-
-
+	
+	
 	public SMap<String,Object> readLinePlcData(SMap<String,Object> sMap){
 		try {
 			String sigs = "";
@@ -262,7 +266,7 @@ public class PlcTempController {
 						}
 						baseStr = response.toString().replace("[DONE]","");
 	                    byte[] totalBt = Base64.getDecoder().decode(baseStr);
-
+	                    
 	                    String signal = proccessLineSignal(plc,totalBt);
 	                    sigs += signal; // 메모리 검증용
 	                    cacheLineSigMap.put(plc.getString("MAPP_CD"), signal); // 전송용
@@ -272,33 +276,33 @@ public class PlcTempController {
 					logger.error("readPlcData_test plc 처리 에러 :: {},baseStr:{}, {}",plc,baseStr,e);
 				}
 			}
-
+			
 			if(sigs.contains("8")){// 요청 실패가 포함될 경우 무시
 				logger.info("sigs :: {},  cacheLineSig :: {},",sigs,cacheLineSig);
 				return null;
 			}
-
+				
 			if("".equals(cacheLineSig)) { // 최초 접속시
 				cacheLineSig = sigs;
 				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
-
+				
 			}else if(!cacheLineSig.equals(sigs)) { // 11개 PLC 중 하나라도 변경되면 무조건 전체 전송
 				cacheLineSig = sigs;
 				//plcController.reciveLinePlcStop(cacheLineSigMap);
 				logger.info("sigs :: {},  cacheLineSig :: {}, sendMap : {}",sigs,cacheLineSig,cacheLineSigMap);
 			}
-
-
+			
+			
 		} catch (Exception e) {
 			logger.error("readPlcData schedule exception :: {}",e);;
 		}
 		return null;
 	}
-
-
+	
+	
 	public String proccessLineSignal(SMap<String,Object> plc, byte[] totalBytes) {
-
+		
 		// 물리 PLC의 1 WORD 값       0x30 0x30          → 16비트 값
 		// 아스키모드 TCP 통신 바이트 반환값 (HEX)      '3030'
 		// PLC 미들웨어에서의 리턴값  0x30 0x30
@@ -314,17 +318,17 @@ public class PlcTempController {
 		}
 		return "0";
 	}
-
-
+	
+	
 	public SMap<String, Object> parseBarcode(byte[] data) {
-
+		
 		try {
 			if (data == null || data.length != 66) {
 		        throw new IllegalArgumentException("D1000~D1032 응답은 66바이트여야 합니다.");
 		    }
-
+		    
 		    logger.info("barcode data totalBytes:{}, binary:{}",TempUtils.bytesToDecimalString(data),TempUtils.toBinaryString(data));
-
+		    
 		    // D1001~D1005: AS-IS와 동일하게 워드마다 두 바이트를 교환
 		    byte[] bodyBytes = new byte[10];
 		    for (int i = 0; i < bodyBytes.length; i += 2) {
@@ -346,9 +350,9 @@ public class PlcTempController {
 		} catch (Exception e) {
 			// TODO: handle exception
 		}
-
+	    
 		return null;
 	}
 
-
+	
 }

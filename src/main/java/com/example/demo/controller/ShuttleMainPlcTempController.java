@@ -1,11 +1,6 @@
 package com.example.demo.controller;
 
-
-import com.example.demo.dto.SMap;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
+import java.net.URLEncoder;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -13,6 +8,14 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+
+import com.example.demo.dto.SMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+
 
 /**
  * as-is ALLINE PLC 프로그램(LIVE_FILE_ALLINE_PLC) 중 셔틀(AL) PLC 대체 컨트롤러  :: reciveMainPlcInSig
@@ -36,12 +39,12 @@ import java.util.concurrent.TimeUnit;
 public class ShuttleMainPlcTempController {
 	private static final Logger logger = LoggerFactory.getLogger(ShuttleMainPlcTempController.class);
 
-	//@Autowired AlPlcController alPlcController;
+//	@Autowired AlPlcController alPlcController;
 
 	ScheduledThreadPoolExecutor alMainSch = new ScheduledThreadPoolExecutor(1); // 풀 고정을 위해
 	ScheduledThreadPoolExecutor alMainStatusSch = new ScheduledThreadPoolExecutor(1); // 풀 고정을 위해
-
-
+	
+	
 	int writeRetry = 5; // as-is 서열 전송 재시도 (NewALPLC.cs:461-479, 최초 1회 + 재시도 4회)
 	SMap<String,Object> writeMap = new SMap<>();
 
@@ -115,16 +118,16 @@ public class ShuttleMainPlcTempController {
 		writeMap.put("POS", 0); // 고정
 		writeMap.put("COMMAND", "WRITE"); // 고정
 		writeMap.put("ASYNC", "TRUE"); // 고정
-
+		
 		alMainStatusSch.scheduleWithFixedDelay(()->{
 			readAlMainPlcStatus(new SMap<>());
-		},5000,1000, TimeUnit.MILLISECONDS); // as-is 1500ms 주기
+		},5000,1000,TimeUnit.MILLISECONDS); // as-is 1500ms 주기
 
 		alMainSch.scheduleWithFixedDelay(()->{
 			readAlMainPlcData(new SMap<>());
 		},5000,1000,TimeUnit.MILLISECONDS); // as-is 1500ms 주기
 	}
-
+	
 	/**
 	 * 셔틀_메인PLC (as-is NewALPLC, SVC_ID 1)
 	 * 시간동기화 → 생존 → 진입완료신호
@@ -134,7 +137,7 @@ public class ShuttleMainPlcTempController {
 			writeTimeSync(alMainTimeSync);
 			checkLive(alMainLive);
 		} catch (Exception e) {
-			logger.error("readAlMainPlcData schedule exception :: {}",e);
+			logger.error("readAlMainPlcStatus schedule exception :: {}",e);
 		}
 		return null;
 	}
@@ -204,8 +207,8 @@ public class ShuttleMainPlcTempController {
 	 */
 	public boolean sendMainPlcBody(SMap<String,Object> bMap) {
 		boolean result = true;
-		try {
 			for (SMap<String, Object> seq : alMainSeqList) {
+				try {
 				String key = seq.getString("MAPP_CD");
 				String text = bMap.getString(key) == null ? "" : bMap.getString(key);
 				int msgSize = "OCCR_DTM".equals(key) ? 14 : 12; // as-is 전문 고정길이 (TB_SK_MSG_VAL BODY_NO_0x=12, OCCR_DTM=14)
@@ -222,15 +225,15 @@ public class ShuttleMainPlcTempController {
 					text += " ";
 				}
 				logger.info("sendMainPlcBody {} = [{}]",seq.getString("RANGEALIAS"),text);
-				if(!writePlcRetry(seq, TempUtils.asciiToWord(text, seq.getInt("LENGTH"), TempUtils.isReverse(seq)))) {
+				if(!writePlc(seq, TempUtils.asciiToWord(text, seq.getInt("LENGTH"), TempUtils.isReverse(seq)))) {
 					logger.error("sendMainPlcBody {} 최종 실패",seq.getString("RANGEALIAS"));
 					result = false;
 				}
+				} catch (Exception e) {
+					logger.error("sendMainPlcBody exception :: {}",e);
+					result = false;
+				}
 			}
-		} catch (Exception e) {
-			logger.error("sendMainPlcBody exception :: {}",e);
-			result = false;
-		}
 		return result;
 	}
 

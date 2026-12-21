@@ -1,7 +1,9 @@
 package com.example.demo.controller;
 
-
 import com.example.demo.dto.SMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.net.URLEncoder;
@@ -12,8 +14,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
 
 /**
  * as-is ALLINE PLC 프로그램(LIVE_FILE_ALLINE_PLC) 대체 컨트롤러
@@ -29,8 +30,8 @@ import org.slf4j.LoggerFactory;
  *
  */
 @Component
-public class AllinePlcTempController {
-	private static final Logger logger = LoggerFactory.getLogger(AllinePlcTempController.class);
+public class CsMainShuttleTempController {
+	private static final Logger logger = LoggerFactory.getLogger(CsMainShuttleTempController.class);
 
 	//@Autowired CsPlcController csPlcController;
 
@@ -46,7 +47,7 @@ public class AllinePlcTempController {
 	List<SMap<String,Object>> csSigList = new ArrayList<>();
 	SMap<String,SMap<String,Object>> csDtmMap = new SMap<>(); // SIG_CD → 일시 READ 파라미터
 
-	public AllinePlcTempController(){
+	public CsMainShuttleTempController(){
 
 		// ---------------------------------------------------- 샤시_메인 (CS_MAIN)
 		csTimeSync.put("PLCALIAS", "CS_MAIN");
@@ -148,7 +149,7 @@ public class AllinePlcTempController {
 		csMainStatusSch.scheduleWithFixedDelay(()->{
 			readCsMainPlcStatusData(new SMap<>());
 		},5000,1000, TimeUnit.MILLISECONDS); // as-is 1500ms 주기
-
+		
 		csMainSch.scheduleWithFixedDelay(()->{
 			readCsMainPlcData(new SMap<>());
 		},5000,1000,TimeUnit.MILLISECONDS); // as-is 1500ms 주기
@@ -156,7 +157,7 @@ public class AllinePlcTempController {
 
 	/**
 	 * 샤시_메인PLC (as-is KHSShuttlePLC, SVC_ID 11)
-	 * 시간동기화 → 생존
+	 * 시간동기화 → 생존 
 	 */
 	public SMap<String,Object> readCsMainPlcStatusData(SMap<String,Object> sMap){
 		try {
@@ -167,7 +168,7 @@ public class AllinePlcTempController {
 		}
 		return null;
 	}
-
+	
 
 	/**
 	 * 샤시_메인PLC (as-is KHSShuttlePLC, SVC_ID 11)
@@ -273,7 +274,7 @@ public class AllinePlcTempController {
 		SMap<String,Object> write = (SMap<String, Object>) writeMap.clone();
 		write.put("PLCALIAS", plc.getString("PLCALIAS"));
 		write.put("RANGEALIAS", plc.getString("RANGEALIAS"));
-		write.put("VALUEARRAY", Base64.getEncoder().encodeToString(value));
+		write.put("VALUEARRAY", URLEncoder.encode(Base64.getEncoder().encodeToString(value), "UTF-8"));
 		StringBuffer writeRes = TempUtils.callRestApi(write);
 		return writeRes != null;
 	}

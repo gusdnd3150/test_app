@@ -14,7 +14,6 @@ import com.example.demo.dto.SMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
 public class TempUtils {
 	
 	private static final Logger logger = LoggerFactory.getLogger(TempUtils.class);
