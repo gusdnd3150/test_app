@@ -1,0 +1,67 @@
+# spas-plc-http-gw — PLC HTTP Gateway(저장소 iot-team/spas-plc-http-gw, post-mvp) 2026-12-24 온보딩
+#
+# spas-qam · spas-apb가 8123(HTTP)으로 PLC 읽기 · 쓰기를 요청하면 PLC 미들웨어(PLC_IP:PLC_PORT)로 중계한다.
+# 읽기 대상(plc.ini, 이미지에 포함)을 주기적으로 읽어 메모리에 캐시한다 — 그래서 1대만 둔다.
+#
+# 값: OpenBao kv/spas-plc-http-gw → /vault/secrets/config(export 문, 이미지 entrypoint.sh가 읽는다)
+#   PLC_IP · PLC_PORT · WRITEABLE_IP · RANGEALIAS · TRUSTED_PROXY_CIDR
+# 🔴 WRITE 허용은 요청 IP 정확 일치(WRITEABLE_IP) — 병행운영 중 QAM · APB 파드 IP는 넣지 않는다(쓰기는 [DONE] 응답, 개발자 확인 12-21)
+name: spas-plc-http-gw
+image:
+  repository: harbor.aws-poc.infra.teia.kr/spas/spas-plc-http-gw
+  tag: "24ab3a63" # CI가 고친다(커밋 8자)
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - name: harbor-robot-account
+# 🔴 1 고정 · Recreate(템플릿) — 캐시가 메모리에 있다. HPA 없음
+replicaCount: 1
+vault:
+  role: spas-plc-http-gw
+  secretPath: "kv/spas-plc-http-gw"
+port: 8123
+# dev: 앱 기본 프로필(환경변수 매핑) · k8s: 로그를 stdout으로만(logback-spring.xml)
+springProfiles: "dev,k8s"
+# JVM 힙은 메모리 limit 기준(기본 25% → 75%)
+javaToolOptions: "-XX:MaxRAMPercentage=75"
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+# PLC 미들웨어(나가는 쪽). 환경마다 다르다 — envs/<환경>/spas-plc-http-gw.yaml에서 정한다. 비어 있으면 egress를 열지 않는다
+# 값은 kv의 PLC_IP · PLC_PORT와 같게 둔다
+plcMiddleware:
+  cidr: ""
+  port: 5000
+# 이미지 USER 1000:1000
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault # Vault 주입 init까지 덮는다(restricted)
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true # 쓰기는 /tmp(emptyDir)
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault
+networkPolicy:
+  enabled: true
+  ingress:
+    # spas-qam · spas-apb → PLC 읽기 · 쓰기 요청
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: spas-qam
+            app: spas-qam
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: spas-apb
+            app: spas-apb
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP

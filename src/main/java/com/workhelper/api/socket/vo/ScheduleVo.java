@@ -24,6 +24,7 @@ public class ScheduleVo {
     String regId;
     String updId;
     ScheduleRunner runner; // 실제 수행할 프로세스
+    @Builder.Default
     boolean isRunning = false;
 
     public boolean getIsRunning() {

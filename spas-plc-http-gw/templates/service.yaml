@@ -1,0 +1,15 @@
+# 클러스터 안 — spas-qam · spas-apb가 http://spas-plc-http-gw.spas-plc-http-gw.svc.cluster.local:8123 으로 부른다
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Values.name }}
+  ports:
+    - name: http
+      port: {{ .Values.port }}
+      targetPort: http
+      protocol: TCP

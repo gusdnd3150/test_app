@@ -10,21 +10,20 @@ import com.workhelper.api.socket.protocol.http.client.dto.RequestHttpDto;
 import com.workhelper.api.socket.protocol.http.client.dto.ResponseHttpDto;
 import com.workhelper.api.socket.protocol.http.server.dto.ReciveHttpDto;
 import com.workhelper.api.utils.RestUtils;
+import com.workhelper.api.utils.TrustedProxyMatcher;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpVersion;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -38,6 +37,7 @@ public class PlcServiceImpl implements PlcService {
     Set<String> acceptIp;
     Set<String> targetRanges;
     int plcPort;
+    TrustedProxyMatcher trustedProxyMatcher;
 
     Map<String, CachingDto> cachingMap = new ConcurrentHashMap<>(); // 메인 캐싱
     private static final int MAX_PENDING_FLAGS = 3;
@@ -48,6 +48,7 @@ public class PlcServiceImpl implements PlcService {
 
     public PlcServiceImpl(
             @Value("${plc.request.ip}") String plcIp
+            ,@Value("${trusted.proxy.cidr}") String trustedProxyCidr
             , @Value("${plc.request.port}") int plcPort
             , @Value("${plc.write.accept.ip}") Set<String> acceptIp
             , @Value("${plc.que.rangealias}") Set<String> targetRanges
@@ -56,13 +57,14 @@ public class PlcServiceImpl implements PlcService {
         this.plcPort = plcPort;
         this.acceptIp = acceptIp;
         this.targetRanges = targetRanges;
+        this.trustedProxyMatcher = new TrustedProxyMatcher(trustedProxyCidr);
         alias = IniConfig.loadFromWorkDir("plc.ini").getRangesByGroup();
+
         log.info("PlcServiceImpl acceptIp:{}", this.acceptIp);
         log.info("PlcServiceImpl plcIp:{}", this.plcIp);
         log.info("PlcServiceImpl plcPort:{}", this.plcPort);
         log.info("PlcServiceImpl targetRanges:{}", this.targetRanges);
-//        log.info("[diag] env PLC_IP=[{}], sysprop PLC_IP=[{}]", System.getenv("PLC_IP"), System.getProperty("PLC_IP"));
-//        log.info("[diag] env PLC_REQUEST_IP=[{}], sysprop PLC_REQUEST_IP=[{}]", System.getenv("PLC_REQUEST_IP"), System.getProperty("PLC_REQUEST_IP"));
+        log.info("PlcServiceImpl trustedProxyCidr:{}", trustedProxyCidr);
         log.info("PlcServiceImpl ini:{} ", alias);
     }
 
@@ -71,10 +73,13 @@ public class PlcServiceImpl implements PlcService {
         FullHttpResponse res = null;
         long currentMs = System.currentTimeMillis();
         try {
-            SMap<String, Object> bodys = request.getData();
             InetSocketAddress addr = (InetSocketAddress) request.getChannel().remoteAddress();
             String ip = addr.getAddress().getHostAddress();
+            if (trustedProxyMatcher.isTrustedProxy(ip) && request.getRequest().headers().contains("X-Forwarded-For")) {
+                ip = request.getRequest().headers().get("X-Forwarded-For").split(",")[0];
+            }
 
+            SMap<String, Object> bodys = request.getData();
             String plcAlias = bodys.getString("PLCALIAS");
             String rangeAlias = bodys.getString("RANGEALIAS");
             String pos = bodys.getString("POS");
@@ -151,10 +156,13 @@ public class PlcServiceImpl implements PlcService {
     @Override
     public FullHttpResponse logicWrite(ReciveHttpDto request) {
         FullHttpResponse res = null;
-        InetSocketAddress addr = (InetSocketAddress) request.getChannel().remoteAddress();
-        String ip = addr.getAddress().getHostAddress();
-
         try {
+            InetSocketAddress addr = (InetSocketAddress) request.getChannel().remoteAddress();
+            String ip = addr.getAddress().getHostAddress();
+            if (trustedProxyMatcher.isTrustedProxy(ip) && request.getRequest().headers().contains("X-Forwarded-For")) {
+                ip = request.getRequest().headers().get("X-Forwarded-For").split(",")[0];
+            }
+
             // 특정 ip 한해 요청 허용
             // 쓰기 요청을 했다는 것은 read 요청을 보낼거라는 것 이전 캐시 플래그 데이터를 다른 클라이언트로 뿌릴 예정
             if (acceptIp.contains(ip)) {

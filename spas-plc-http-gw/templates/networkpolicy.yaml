@@ -1,0 +1,41 @@
+{{- if .Values.networkPolicy.enabled }}
+# 받는 쪽은 values.yaml, PLC 미들웨어(나가는 쪽)는 plcMiddleware(환경 overlay). 공통으로 DNS · OpenBao(주입)를 연다.
+# kubelet 프로브는 정책과 무관하게 통과한다.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app: {{ .Values.name }}
+  ingress:
+    {{- toYaml .Values.networkPolicy.ingress | nindent 4 }}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: vault
+            app.kubernetes.io/name: openbao
+      toPorts:
+        - ports:
+            - port: "8200"
+              protocol: TCP
+    {{- with .Values.plcMiddleware.cidr }}
+    # PLC 미들웨어
+    - toCIDR:
+        - {{ . }}
+      toPorts:
+        - ports:
+            - port: "{{ $.Values.plcMiddleware.port }}"
+              protocol: TCP
+    {{- end }}
+{{- end }}

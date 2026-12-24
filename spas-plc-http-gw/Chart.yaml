@@ -1,0 +1,5 @@
+apiVersion: v2
+name: spas-plc-http-gw
+description: PLC HTTP Gateway — spas-qam · spas-apb ↔ PLC 미들웨어 HTTP 중계 · 캐시(8123)(2026-12-24)
+version: 0.1.0
+appVersion: "post-mvp"

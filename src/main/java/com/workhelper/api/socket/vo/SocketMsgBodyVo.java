@@ -18,6 +18,7 @@ public class SocketMsgBodyVo {
 
     String msgId, msgKeyType, msgKeyVal, msgDesc, msgKeyLength;
 
+    @Builder.Default
     List<SocketMsgBodyDtVo> msgBodyList = new CopyOnWriteArrayList<>();
 
     public void setMsgDt(List<SocketMsgBodyDtVo> msgBodyList) {

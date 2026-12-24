@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  # 🔴 여러 대를 지원하지 않는다 — 캐시 · 플래그 경합 처리가 파드 메모리에 있다
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      annotations:
+        # 시작 때 한 번만 읽는다(사이드카 없음) — kv를 바꾸면 파드를 재시작한다
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/agent-pre-populate-only: "true"
+        vault.hashicorp.com/role: "{{ .Values.vault.role }}"
+        vault.hashicorp.com/agent-inject-secret-config: "{{ .Values.vault.secretPath }}"
+        vault.hashicorp.com/agent-inject-template-config: |
+          {{`{{`}}- with secret "{{ .Values.vault.secretPath }}" -{{`}}`}}
+          {{`{{`}}- range $k, $v := .Data.data {{`}}`}}
+          export {{`{{`}} $k {{`}}`}}="{{`{{`}} $v {{`}}`}}"
+          {{`{{`}}- end {{`}}`}}
+          {{`{{`}}- end {{`}}`}}
+    spec:
+      serviceAccountName: {{ .Values.name }}
+      imagePullSecrets:
+        {{- toYaml .Values.image.pullSecrets | nindent 8 }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Values.name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          # 이미지 ENTRYPOINT가 /vault/secrets/config를 읽고 java를 PID 1로 실행한다
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ .Values.springProfiles | quote }}
+            - name: JAVA_TOOL_OPTIONS
+              value: {{ .Values.javaToolOptions | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+          # 웹 서버 · actuator가 없다(WebApplicationType.NONE, 8123은 Netty) — 포트 열림으로만 본다
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          # 로그는 표준 출력만(k8s 프로필) — Loki가 수집한다. 쓰기는 /tmp뿐
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

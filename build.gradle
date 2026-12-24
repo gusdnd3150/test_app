@@ -16,6 +16,9 @@ java {
 
 // Spring Boot 관리 버전 대신 기존에 쓰던 Netty 버전으로 고정
 ext['netty.version'] = libs.versions.netty.get()
+// Tomcat 보안 패치 — 웹 서버는 띄우지 않지만(WebApplicationType.NONE) starter-web으로 jar에 들어가 이미지 스캔 대상이다.
+// Boot 3.5.13 관리 버전에 Critical CVE(CVE-2026-118028 등, 10.1.62에서 해결) — Harbor pull 차단. Boot가 10.1.62 이상을 관리하게 되면 이 줄을 지운다.
+ext['tomcat.version'] = libs.versions.tomcat.get()
 
 configurations {
     compileOnly {

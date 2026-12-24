@@ -1,0 +1,124 @@
+# spas-plc-http-gw CI — 이미지 하나(bootJar, Dockerfile 안에서 빌드), IMAGE_NAME=spas-plc-http-gw(GitLab 프로젝트 변수)
+# 구성은 spas-apb·spas-qam CI와 같다(빌드·푸시 → Harbor 스캔 확인 → GitOps values 갱신).
+#
+# 🔴 post-mvp 브랜치에서만 돈다.
+#
+# 태그: 커밋 해시 8자 하나만 올린다.
+#   Harbor spas 프로젝트에 "정확히 8글자 태그 = 불변" 규칙이 있다(aws-harbor-k8s-infra harbor-config).
+#   브랜치 이름 태그(post-mvp도 8자)·latest는 올리지 않는다 — 두 번째 빌드부터 push가 거부된다.
+#   같은 커밋으로 다시 돌리면 이미 있는 이미지를 그대로 쓴다(빌드 건너뜀).
+#
+# 스캔 확인: Harbor가 push 직후 자동 스캔한다. 스캔이 끝난 뒤 클러스터와 같은 경로(레지스트리 API)로
+#   매니페스트를 받아 본다 — pull 차단(Critical + 예외 목록)에 걸리면 여기서 실패한다.
+#   배포된 뒤 ImagePullBackOff로 알게 되는 것을 막는다.
+#
+# GitOps: values 파일(GITOPS_VALUES_FILE)은 인프라가 차트를 만들 때 함께 만든다.
+#   파일이 아직 없으면 갱신을 건너뛰고 성공으로 끝낸다(이미지는 Harbor에 올라가 있다).
+
+stages:
+  - build
+  - scan
+  - gitops
+
+variables:
+  IMAGE_REPO: "$HARBOR_REGISTRY/$HARBOR_PROJECT/$IMAGE_NAME"
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  GITOPS_BRANCH: "release"
+  GITOPS_VALUES_FILE: "spas-plc-http-gw/values.yaml"
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "post-mvp"'
+
+build-and-push:
+  stage: build
+  image: docker:28-cli
+  services:
+    - name: docker:28-dind
+      alias: docker
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "/certs/client"
+  tags:
+    - docker
+  script:
+    - echo "$HARBOR_PASSWORD" | docker login "$HARBOR_REGISTRY" -u "$HARBOR_USERNAME" --password-stdin
+    - |
+      if docker manifest inspect "$IMAGE_REPO:$IMAGE_TAG" >/dev/null 2>&1; then
+        echo "이미 있음: $IMAGE_REPO:$IMAGE_TAG — 빌드·푸시를 건너뛴다(불변 태그)"
+        exit 0
+      fi
+    - docker build -t "$IMAGE_REPO:$IMAGE_TAG" .
+    - docker push "$IMAGE_REPO:$IMAGE_TAG"
+
+scan-gate:
+  stage: scan
+  image: alpine:3.22
+  tags:
+    - docker
+  needs:
+    - build-and-push
+  script:
+    - apk add --no-cache curl jq >/dev/null
+    - |
+      set -eu
+      API="https://$HARBOR_REGISTRY/api/v2.0/projects/$HARBOR_PROJECT/repositories/$IMAGE_NAME/artifacts/$IMAGE_TAG"
+      # 1) 스캔 완료 대기(최대 10분)
+      status=""
+      for i in $(seq 1 60); do
+        status=$(curl -fsS -u "$HARBOR_USERNAME:$HARBOR_PASSWORD" "$API?with_scan_overview=true" \
+          | jq -r '[.scan_overview[]?.scan_status][0] // "None"')
+        [ "$status" = "Success" ] && break
+        [ "$status" = "Error" ] && break
+        sleep 10
+      done
+      echo "스캔 상태: $status"
+      [ "$status" = "Success" ] || { echo "스캔이 성공하지 않았다 — 미스캔 이미지는 클러스터에서 pull이 차단된다"; exit 1; }
+      # 2) Critical 목록(참고용 출력)
+      curl -fsS -u "$HARBOR_USERNAME:$HARBOR_PASSWORD" "$API/additions/vulnerabilities" \
+        | jq -r '.[].vulnerabilities[]? | select(.severity=="Critical") | "\(.id)  \(.package) \(.version) → \(.fix_version // "-")"' \
+        | sort -u | sed 's/^/Critical: /' || true
+      # 3) 클러스터와 같은 경로로 매니페스트 요청 — 차단이면 412
+      TOKEN=$(curl -fsS -u "$HARBOR_USERNAME:$HARBOR_PASSWORD" \
+        "https://$HARBOR_REGISTRY/service/token?service=harbor-registry&scope=repository:$HARBOR_PROJECT/$IMAGE_NAME:pull" | jq -r .token)
+      code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" \
+        -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+        "https://$HARBOR_REGISTRY/v2/$HARBOR_PROJECT/$IMAGE_NAME/manifests/$IMAGE_TAG")
+      echo "매니페스트 응답: $code"
+      if [ "$code" = "412" ]; then
+        echo "🔴 pull 차단 대상 — 위 Critical 중 예외 목록에 없는 것이 있다. 배포하지 않는다"
+        exit 1
+      fi
+      [ "$code" = "200" ] || { echo "예상하지 못한 응답"; exit 1; }
+
+update-gitops:
+  stage: gitops
+  image: alpine:3.22
+  tags:
+    - docker
+  needs:
+    - scan-gate
+  script:
+    - apk add --no-cache git yq >/dev/null
+    - git clone --branch "$GITOPS_BRANCH" "https://oauth2:$GITOPS_TOKEN@$GITOPS_REPO" gitops
+    - cd gitops
+    - |
+      if [ ! -f "$GITOPS_VALUES_FILE" ]; then
+        echo "GitOps values 파일 없음: $GITOPS_VALUES_FILE — 인프라가 차트를 만들기 전이라 갱신을 건너뛴다(이미지: $IMAGE_REPO:$IMAGE_TAG)"
+        exit 0
+      fi
+    - yq -i '.image.repository = strenv(IMAGE_REPO)' "$GITOPS_VALUES_FILE"
+    - yq -i '.image.tag = strenv(IMAGE_TAG)' "$GITOPS_VALUES_FILE"
+    - git config user.email "gitlab-ci@infra.teia.kr"
+    - git config user.name "GitLab CI"
+    - git add "$GITOPS_VALUES_FILE"
+    - git commit -m "Update ${IMAGE_NAME} image to ${IMAGE_TAG} (${CI_PROJECT_NAME}@${CI_COMMIT_BRANCH})" || { echo "변경 없음"; exit 0; }
+    # 다른 앱 CI와 동시에 push하면 거부될 수 있다 — 다시 받아 얹고 최대 3번 시도
+    - |
+      for i in 1 2 3; do
+        git push origin "$GITOPS_BRANCH" && exit 0
+        git pull --rebase origin "$GITOPS_BRANCH"
+      done
+      echo "GitOps push 3회 실패"; exit 1

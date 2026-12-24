@@ -25,11 +25,18 @@ ENV TZ=Asia/Seoul \
 COPY --from=build /src/build/libs/plc_rest_gateway.jar app.jar
 # IniConfig가 작업 디렉터리(user.dir = /app)에서 읽는다
 COPY plc.ini .
+COPY entrypoint.sh /entrypoint.sh
+# 비루트(1000) 실행. 로그 파일 위치(./log)만 쓰기 허용 — K8s에서는 로그를 stdout으로만 낸다(SPRING_PROFILES_ACTIVE=dev,k8s)
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod 755 /entrypoint.sh \
+ && (getent group 1000 >/dev/null || groupadd -g 1000 app) \
+ && (getent passwd 1000 >/dev/null || useradd -u 1000 -g 1000 -M -d /app -s /usr/sbin/nologin app) \
+ && mkdir -p /app/log && chown 1000:1000 /app/log
+USER 1000:1000
 
 # middleware 기본 포트 (PLC_MID_PORT를 바꾸면 -p도 맞출 것). 웹 서버는 띄우지 않는다(WebApplicationType.NONE)
 EXPOSE 8123
 # logback LOG_HOME=./log
 # VOLUME ["/app/log"]
 
-# docker run ... 이미지 --plc.request.ip=x 처럼 뒤에 붙인 인자는 그대로 프로그램 인자로 전달
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar \"$@\"", "--"]
+# docker run ... 이미지 --plc.request.ip=x 처럼 뒤에 붙인 인자는 그대로 프로그램 인자로 전달(entrypoint.sh)
+ENTRYPOINT ["/entrypoint.sh"]
